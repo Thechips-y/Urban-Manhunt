@@ -1,0 +1,108 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#14213d"><title>Urban Manhunt</title>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=Figtree:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+:root{--nuit:#14213d;--craie:#f4f6fb;--orange:#ff6a13;--joueur:#078f82;--chasseur:#d92557;--or:#ffc531}
+*{box-sizing:border-box}body{margin:0;font:16px/1.4 Figtree,system-ui,sans-serif;background:var(--nuit);color:var(--craie);height:100dvh;overflow:hidden}
+#map{position:fixed;inset:0}
+h1,h2,.gros{font-family:'Big Shoulders Display',Impact,sans-serif;line-height:.95;margin:0 0 10px}h1{font-size:72px}h2{font-size:34px}
+.pan{position:fixed;z-index:1000;left:0;right:0;bottom:0;max-height:82dvh;overflow:auto;background:var(--nuit);border-top:6px solid var(--orange);border-radius:22px 22px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom))}
+.plein{top:0;max-height:none;border:0;border-radius:0;padding-top:calc(48px + env(safe-area-inset-top));background:repeating-linear-gradient(135deg,transparent 0 38px,#ffffff08 38px 76px),var(--nuit)}
+input,select,button{font:inherit;width:100%;padding:13px;margin-top:8px;border-radius:12px;border:2px solid #ffffff40;background:#ffffff10;color:inherit}
+button{font-weight:700;cursor:pointer}button:disabled{opacity:.45}.go{background:var(--orange);border-color:var(--orange);color:var(--nuit)}
+.ligne{display:flex;gap:8px;align-items:center}label{display:block;font-size:14px;margin-top:8px}
+#hud{position:fixed;z-index:999;top:env(safe-area-inset-top);left:8px;right:8px;margin-top:8px;background:var(--nuit);border-radius:14px;padding:10px 14px;border-left:8px solid var(--c,var(--orange))}
+.code{font-size:64px;letter-spacing:8px;color:var(--or);text-align:center;user-select:all}
+.msg{margin:6px 0}.msg audio{display:block;max-width:100%}
+.leaflet-tooltip{font-weight:700;border:0;background:var(--nuit);color:#fff}.leaflet-tooltip:before{display:none}
+[hidden]{display:none!important}
+</style></head><body>
+<div id="map"></div><div id="hud" hidden></div><div id="vue" class="pan plein"></div><div id="barre" class="pan" hidden></div><div id="feuille" class="pan" hidden></div>
+<script>
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),mmss=s=>(s/60|0)+':'+String(s%60).padStart(2,'0');
+const NOMS={decale:'Décalage de 200 m à la prochaine révélation',retard:'Sauter ta prochaine révélation',radar:'Radar chasseurs en direct, 1 min'};
+let sess,pos,prec,S,msgs=[],after=0,ecran='',balises=[],timer,onglet='',canal='commun',rec,occupe;
+try{sess=JSON.parse(localStorage.um||'null')}catch{}
+const map=L.map('map',{zoomControl:false}).setView([48.9,2.48],15);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+const calque=L.layerGroup().addTo(map);let centre=false;
+function gps(){return new Promise((ok,non)=>{if(!navigator.geolocation||!isSecureContext)return non('La localisation exige une adresse en https');
+ navigator.geolocation.watchPosition(p=>{pos=[p.coords.latitude,p.coords.longitude];prec=Math.round(p.coords.accuracy);if(!centre){centre=true;map.setView(pos,17)}if(!S)dessine();ok()},e=>non(e.code===1?'Autorise la localisation dans les réglages du téléphone':'Position GPS introuvable'),{enableHighAccuracy:true,maximumAge:2000,timeout:20000});
+ navigator.wakeLock?.request('screen').catch(()=>{})})}
+async function api(o){const r=await fetch('/api',{method:'POST',body:JSON.stringify({...sess,...o,after})}),j=await r.json();if(!r.ok)throw j.error;return j}
+async function agir(o){try{const j=await api(o);if(j.status)recevoir(j);if(j.note)alert(NOMS[j.note.split(': ')[1]]?'Joker obtenu : '+NOMS[j.note.split(': ')[1]]:j.note);return j}catch(e){alert(typeof e==='string'?e:'Connexion au serveur impossible')}}
+function montre(html,plein=true){const v=$('vue');v.className='pan'+(plein?' plein':'');v.innerHTML=html;v.hidden=!html}
+function accueil(){ecran='accueil';S=null;clearInterval(timer);$('hud').hidden=$('barre').hidden=$('feuille').hidden=true;calque.clearLayers();
+ montre(`<h1>Urban<br>Manhunt</h1><p>La ville est le terrain. Cours, cache-toi, survis.</p><input id="nom" placeholder="Ton pseudo" maxlength="16"><button id="loc" class="go">Activer ma localisation</button><div id="suite" hidden><button id="nouv" class="go">Créer une partie</button><label for="code">Ou rejoins avec un code</label><div class="ligne"><input id="code" placeholder="Code" maxlength="5" autocapitalize="characters"><button id="rej">Rejoindre</button></div></div>`);
+ const pret=()=>{$('loc').hidden=true;$('suite').hidden=false};if(pos)pret();
+ $('loc').onclick=()=>gps().then(pret,alert);
+ const nom=()=>$('nom').value.trim()||'Joueur';
+ $('nouv').onclick=()=>config(nom());
+ $('rej').onclick=async()=>{sess=null;const j=await agir({a:'join',code:$('code').value.trim(),nom:nom()});if(j)entrer(j)}}
+function config(nom){ecran='config';balises=[];
+ const champ=(id,t,v)=>`<label>${t}<input type="number" inputmode="numeric" id="${id}" value="${v}"></label>`;
+ montre(`<h2>Ta partie</h2><p>Touche la carte pour poser au moins 3 balises.</p><details><summary>Réglages du temps</summary>${champ('duree','Durée de la chasse (min)',20)}${champ('avance','Avance des joueurs (s)',120)}${champ('revJ','Révélation des joueurs toutes les (s)',120)}${champ('revC','Révélation des chasseurs toutes les (s)',180)}${champ('drop','Un drop toutes les (s)',90)}</details><div class="ligne"><button id="eff">Retirer une balise</button><button id="ok" class="go" disabled>Générer le code</button></div>`,false);
+ $('eff').onclick=()=>{balises.pop();dessine()};
+ $('ok').onclick=async()=>{const cfg={};for(const k of['duree','avance','revJ','revC','drop'])cfg[k]=$(k).value;sess=null;const j=await agir({a:'create',nom,cfg,zone:balises});if(j)entrer(j)};dessine()}
+map.on('click',e=>{if(ecran==='config'){balises.push([e.latlng.lat,e.latlng.lng]);dessine()}});
+function entrer(j){sess={code:j.code,token:j.token};try{localStorage.um=JSON.stringify(sess)}catch{}msgs=[];after=0;ecran='';clearInterval(timer);timer=setInterval(sync,2000);sync()}
+function sortir(){sess=null;try{delete localStorage.um}catch{}accueil()}
+async function sync(){if(occupe||!sess)return;occupe=true;try{recevoir(await api({a:'sync',pos}))}catch(e){if(typeof e==='string'){alert(e);sortir()}}occupe=false}
+function recevoir(j){if(!sess)return;S=j;const neuf=j.msgs.filter(m=>m.id>after);if(neuf.length){msgs.push(...neuf);after=neuf.at(-1).id}
+ const change=ecran!==j.status;ecran=j.status;
+ if(j.status==='lobby')lobby();else if(j.status==='run')jeu(neuf);else if(change)bilan();
+ if(change&&j.zone.length)map.fitBounds(j.zone,{padding:[30,30]});
+ if(j.status!=='end')dessine();if(onglet==='chat')ajoute(neuf)}
+function lobby(){const h=`<div class="gros code">${S.code}</div><p>Donne ce code aux autres. ${S.host?'Touche un pseudo pour changer son rôle.':'Le créateur choisit les rôles.'}</p>${S.players.map(p=>`<button data-p="${p.id}" style="border-color:var(--${p.role})">${esc(p.nom)} : ${p.role}</button>`).join('')}${S.host?'<button class="go" id="go">Lancer la partie</button>':''}<div class="ligne"><button id="ch">Chat</button><button id="q">Quitter</button></div>`;
+ if($('vue').dataset.h===h&&!$('vue').hidden&&$('q'))return;$('vue').dataset.h=h;montre(h);
+ document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>S.host&&agir({a:'role',pid:b.dataset.p}));
+ if($('go'))$('go').onclick=()=>agir({a:'start'});$('ch').onclick=()=>ouvrir('chat');$('q').onclick=quitter}
+async function quitter(){if(confirm('Quitter la partie ?')){await agir({a:'quit'});ouvrir('');sortir()}}
+const proche=()=>pos&&S.drops.find(d=>map.distance(d.p,pos)<=20);
+function jeu(neuf){montre('');const m=S.me,h=$('hud');h.hidden=false;h.style.setProperty('--c',`var(--${m.role})`);
+ const info=neuf.filter(x=>x.canal==='info').at(-1);if(info)h.dataset.i=info.text;
+ h.innerHTML=`<div class="gros" style="font-size:30px">${S.avance?(m.role==='joueur'?'Fuis ! ':'Attends ')+mmss(S.avance):mmss(S.reste)}</div>${m.caught?'Tu es attrapé':m.role+' · '+m.score+' pts'}${S.avance?'':` · joueurs révélés dans ${mmss(S.revJ)}, chasseurs dans ${mmss(S.revC)}`}<br><small>GPS ± ${prec??'?'} m. ${esc(h.dataset.i||'')}</small>`;
+ const b=$('barre');b.hidden=false;if(!b.firstChild){b.innerHTML='<button class="go" id="ram" hidden>Ramasser le drop</button><div class="ligne"><button id="bj">Jokers</button><button id="bc">Chat</button><button id="bm">Menu</button></div>';
+  $('bj').onclick=()=>ouvrir('jokers');$('bc').onclick=()=>ouvrir('chat');$('bm').onclick=()=>ouvrir('menu');$('ram').onclick=()=>{const d=proche();if(d)agir({a:'ramasser',drop:d.id})}}
+ $('ram').hidden=m.caught||!proche();$('bj').textContent=`Jokers (${m.jokers.length})`}
+function ouvrir(o){onglet=o;const f=$('feuille');f.hidden=!o;if(!o)return;
+ const tete='<button id="x">Fermer</button>';
+ if(o==='jokers')f.innerHTML='<h2>Tes jokers</h2>'+(S.me.jokers.map(j=>`<button data-j="${j}">${NOMS[j]}</button>`).join('')||'<p>Aucun joker. Va toucher un drop.</p>')+tete;
+ if(o==='menu')f.innerHTML=`<h2>Partie ${S.code}</h2>${S.me.role==='joueur'&&!S.me.caught?'<button id="pris">J’ai été attrapé</button>':''}<button id="vote">${S.me.vote?'Retirer mon vote':'Voter l’annulation'} (${S.votes[0]}/${S.votes[1]})</button><button id="q">Quitter la partie</button>${tete}`;
+ if(o==='chat'){f.innerHTML=`<div class="ligne"><button id="c1">Commun</button><button id="c2">${S.status==='run'?'Mon équipe':'Équipe'}</button></div><div id="fil" style="height:36dvh;overflow:auto"></div><div class="ligne"><input id="txt" placeholder="Message" maxlength="300"><button id="env" style="width:auto">Envoyer</button></div><button id="voc">Enregistrer un vocal</button>${tete}`;
+  $('c'+(canal==='commun'?1:2)).className='go';ajoute(msgs);
+  $('c1').onclick=()=>{canal='commun';ouvrir('chat')};$('c2').onclick=()=>{canal='equipe';ouvrir('chat')};
+  $('env').onclick=()=>{const t=$('txt').value.trim();if(t){$('txt').value='';agir({a:'chat',canal,text:t})}};$('voc').onclick=vocal}
+ $('x').onclick=()=>ouvrir('');
+ f.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{ouvrir('');agir({a:'joker',j:b.dataset.j})});
+ if($('pris'))$('pris').onclick=()=>{if(confirm('Confirmer que tu es attrapé ?')){ouvrir('');agir({a:'pris'})}};
+ if($('vote'))$('vote').onclick=async()=>{await agir({a:'vote'});if(S?.status==='run')ouvrir('menu')};
+ if(o==='menu')$('q').onclick=quitter}
+function ajoute(l){const f=$('fil');if(!f)return;for(const m of l){if(m.canal!=='info'&&(m.canal==='commun')!==(canal==='commun'))continue;const d=document.createElement('div');d.className='msg';d.innerHTML=`<b>${esc(m.nom)}</b> ${esc(m.text||'')}`;if(m.audio){const a=new Audio(m.audio);a.controls=true;d.append(a)}f.append(d)}f.scrollTop=f.scrollHeight}
+async function vocal(){if(rec){rec.stop();return}
+ try{const flux=await navigator.mediaDevices.getUserMedia({audio:true}),morceaux=[],c=canal,r=rec=new MediaRecorder(flux,{audioBitsPerSecond:32000});
+  r.ondataavailable=e=>morceaux.push(e.data);
+  r.onstop=()=>{rec=null;flux.getTracks().forEach(t=>t.stop());const l=new FileReader();l.onload=()=>agir({a:'chat',canal:c,audio:l.result});l.readAsDataURL(new Blob(morceaux,{type:r.mimeType}));if($('voc'))$('voc').textContent='Enregistrer un vocal'};
+  r.start();$('voc').textContent='Arrêter et envoyer';setTimeout(()=>r.state==='recording'&&r.stop(),30000)}
+ catch{alert('Accepte l’accès au micro pour envoyer des vocaux')}}
+const couleur=r=>r==='joueur'?'#078f82':'#d92557';
+function point(p,c,nom,r=9){return L.circleMarker(p,{radius:r,color:'#fff',weight:3,fillColor:c,fillOpacity:1,interactive:false}).bindTooltip(esc(nom),{permanent:true,direction:'top',offset:[0,-8]}).addTo(calque)}
+function dessine(){calque.clearLayers();const z=S?S.zone:balises;
+ if(z.length)L.polygon(z,{color:'#ff6a13',weight:4,fillOpacity:.06,interactive:false}).addTo(calque);
+ if(ecran==='config'){z.forEach(p=>L.circleMarker(p,{radius:6,color:'#ff6a13',interactive:false}).addTo(calque));if($('ok'))$('ok').disabled=z.length<3}
+ if(S){S.zones.forEach(z=>L.circle(z.p,{radius:z.r,color:'#b98500',fillColor:'#ffc531',fillOpacity:.4,interactive:false}).bindTooltip('Points '+mmss(z.reste),{permanent:true,direction:'center'}).addTo(calque));
+  S.drops.forEach(d=>point(d.p,'#ffc531','Drop',11));
+  S.players.forEach(p=>p.pos&&p.id!==S.me.id&&point(p.pos,couleur(p.role),p.nom+(p.out?' (hors zone)':p.live?'':' (révélé)')))}
+ if(pos)point(pos,S?couleur(S.me.role):'#14213d','Toi')}
+function bilan(){clearInterval(timer);ouvrir('');$('hud').hidden=$('barre').hidden=true;const e=S.end,TEINTES=['#078f82','#d92557','#6a3df0','#e07b00','#0a66ff','#7a4a21'];
+ montre(`<h2>${esc(e.motif)}</h2><p>Temps total : ${mmss(e.total)}</p>${e.rang.map((p,i)=>`<p style="border-left:8px solid ${TEINTES[i%6]};padding-left:10px;margin:8px 0"><b>${i+1}. ${esc(p.nom)}</b> : ${p.score} pts<br><small>${p.role}, ${p.d} m${p.role==='joueur'?`, survie ${mmss(p.vie)}, ${p.zone} pts de zone`:''}</small></p>`).join('')}<label>Revoir la partie<input type="range" id="t" min="0" max="${e.total}" value="${e.total}"></label><button id="fin" class="go">Nouvelle partie</button>`,false);
+ const trace=()=>{calque.clearLayers();L.polygon(S.zone,{color:'#ff6a13',fillOpacity:.04}).addTo(calque);const lim=e.debut+$('t').value*1000;
+  e.rang.forEach((p,i)=>{const l=p.path.filter(x=>x[2]<=lim).map(x=>[x[0],x[1]]);if(!l.length)return;L.polyline(l,{color:TEINTES[i%6],weight:4}).addTo(calque);point(l.at(-1),TEINTES[i%6],p.nom,7)})};
+ $('t').oninput=trace;trace();$('fin').onclick=sortir}
+if(sess){montre('<h1>Urban<br>Manhunt</h1><button class="go" id="rep">Reprendre la partie '+esc(sess.code)+'</button><button id="non">Abandonner</button>');$('rep').onclick=()=>gps().then(()=>entrer(sess),alert);$('non').onclick=sortir}else accueil();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
