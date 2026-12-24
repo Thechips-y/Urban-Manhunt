@@ -21,9 +21,11 @@ function tick(g){
  g.zones=g.zones.filter(z=>z.fin>t);
  if(t>=g.nZone){g.nZone=t+75000;g.zones.push({p:hasard(g.zone),r:25,fin:t+(60+R()*60)*1000});info(g,'Une zone à points vient d’apparaître')}
  if(t>=g.nDrop){g.nDrop=t+g.cfg.drop*1000;if(g.drops.length<3){g.drops.push({id:uid(),p:hasard(g.zone)});info(g,'Un drop est tombé sur la carte')}}
+ const sprint=g.cfg.duree>3&&chasse+g.cfg.duree*60000-t<=180000,k=sprint?500:1000;
+ if(sprint&&!g.sprint){g.sprint=true;g.nJ=Math.min(g.nJ,t+g.cfg.revJ*k);g.nC=Math.min(g.nC,t+g.cfg.revC*k);info(g,'Sprint final : les révélations vont deux fois plus vite')}
  if(t>=chasse){
-  if(t>=g.nJ){g.nJ=t+g.cfg.revJ*1000;reveler(g,'joueur')}
-  if(t>=g.nC){g.nC=t+g.cfg.revC*1000;reveler(g,'chasseur')}}
+  if(t>=g.nJ){g.nJ=t+g.cfg.revJ*k;reveler(g,'joueur')}
+  if(t>=g.nC){g.nC=t+g.cfg.revC*k;reveler(g,'chasseur')}}
  for(const p of actifs(g)){if(p.caught||!p.pos)continue;
   const out=!dedans(p.pos,g.zone);if(out&&!p.out)info(g,p.nom+' est sorti de la zone : position visible en direct');p.out=out;
   if(p.role==='joueur'){p.vie+=dt;if(!out&&g.zones.some(z=>dist(z.p,p.pos)<=z.r))p.pts+=dt*(g.double>t?2:1)}
@@ -37,7 +39,8 @@ function vue(g,me,after){
   const live=g.status!=='run'||p===me||p.role===me.role||p.out||(me.spy>t&&p.role==='chasseur');
   const cache=(attente&&me.role==='chasseur'&&p.role!==me.role)||p.caught&&g.status==='run';
   return{id:p.id,nom:p.nom,role:p.role,out:!!p.out,caught:!!p.caught,live,pos:cache?null:live?p.pos:p.seen}});
- const v={status:g.status,code:g.code,cfg:g.cfg,zone:g.zone,host:g.host===me.id,players,
+ const danger=g.status==='run'&&!attente&&me.role==='joueur'&&!me.caught&&!!me.pos&&actifs(g).some(p=>p.role==='chasseur'&&p.pos&&dist(p.pos,me.pos)<=100);
+ const v={danger,sonar:s(me.sonar||0),status:g.status,code:g.code,cfg:g.cfg,zone:g.zone,host:g.host===me.id,players,
   me:{id:me.id,role:me.role,jokers:me.jokers,caught:!!me.caught,vote:!!me.vote,score:score(me)},
   votes:[actifs(g).filter(p=>p.vote).length,Math.floor(actifs(g).length/2)+1],
   drops:me.role==='joueur'?g.drops:[],zones:g.zones.map(z=>({p:z.p,r:z.r,reste:s(z.fin)})),
@@ -50,7 +53,7 @@ function api(b){
   let code;do code=Array.from({length:5},()=>pick('ABCDEFGHJKLMNPQRSTUVWXYZ23456789')).join('');while(G.has(code));
   const h=joueur(b.nom),c=b.cfg||{};h.role='chasseur';
   G.set(code,{code,cree:now(),host:h.id,zone:z,status:'lobby',p:new Map([[h.token,h]]),msgs:[],mid:0,drops:[],zones:[],
-   cfg:{duree:borne(c.duree,20,1,180),avance:borne(c.avance,120,0,900),revJ:borne(c.revJ,120,10,900),revC:borne(c.revC,180,10,900),drop:borne(c.drop,90,20,900)}});
+   cfg:{duree:borne(c.duree,20,1,180),avance:borne(c.avance,120,0,900),revJ:borne(c.revJ,120,10,900),revC:borne(c.revC,180,10,900),drop:borne(c.drop,90,20,900),infection:borne(c.infection,0,0,1)}});
   return{code,token:h.token}}
  const g=G.get(String(b.code).toUpperCase());if(!g)throw'Code inconnu ou partie expirée';
  if(b.a==='join'){if(g.status!=='lobby')throw'La partie a déjà commencé';if(g.p.size>=30)throw'Partie complète';const p=joueur(b.nom);g.p.set(p.token,p);return{code:g.code,token:p.token}}
@@ -74,7 +77,10 @@ function api(b){
    note='Événement déclenché !'}}
  if(run&&b.a==='joker'&&!me.caught){const i=me.jokers.indexOf(b.j);if(i>=0){me.jokers.splice(i,1);if(b.j==='radar')me.spy=now()+60000;else me[b.j]=true;note='Joker activé'}}
  if(run&&b.a==='pris'&&me.role==='joueur'&&!me.caught){me.caught=true;info(g,me.nom+' a été attrapé');
-  const c=actifs(g).filter(p=>p.role==='chasseur'&&p.pos&&me.pos).sort((x,y)=>dist(x.pos,me.pos)-dist(y.pos,me.pos))[0];if(c)c.score+=100}
+  const c=actifs(g).filter(p=>p.role==='chasseur'&&p.pos&&me.pos).sort((x,y)=>dist(x.pos,me.pos)-dist(y.pos,me.pos))[0];if(c)c.score+=100;
+  if(g.cfg.infection){Object.assign(me,{caught:false,role:'chasseur',jokers:[],seen:null});info(g,me.nom+' rejoint les chasseurs')}}
+ if(run&&b.a==='sonar'&&me.role==='chasseur'&&me.pos){const t=now();if(t<g.start+g.cfg.avance*1000||t<(me.sonar||0))throw'Sonar pas encore prêt';
+  const d=Math.min(...actifs(g).filter(p=>p.role==='joueur'&&!p.caught&&p.pos).map(p=>dist(p.pos,me.pos)));if(!isFinite(d))throw'Aucun joueur détecté';me.sonar=t+120000;note='Sonar : joueur le plus proche à environ '+Math.max(50,Math.round(d/50)*50)+' m'}
  if(b.a==='vote'&&run){me.vote=!me.vote;if(actifs(g).filter(p=>p.vote).length>actifs(g).length/2)fin(g,'Partie annulée par vote')}
  if(b.a==='quit'){me.left=true;info(g,me.nom+' a quitté la partie');const r=actifs(g);if(!r.length)G.delete(g.code);else{if(g.host===me.id)g.host=r[0].id;if(run&&!r.some(p=>p.role==='chasseur'))fin(g,'Plus aucun chasseur')}return{}}
  tick(g);return{...vue(g,me,+b.after||0),note}}
