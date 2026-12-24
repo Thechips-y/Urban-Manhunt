@@ -2,14 +2,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#14213d"><title>Urban Manhunt</title>
-<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=Figtree:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Exo+2:wght@400;700&display=swap" rel="stylesheet">
 <link href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <style>
 :root{--nuit:#14213d;--craie:#f4f6fb;--orange:#ff6a13;--joueur:#078f82;--chasseur:#d92557;--or:#ffc531}
-*{box-sizing:border-box}body{margin:0;font:16px/1.4 Figtree,system-ui,sans-serif;background:var(--nuit);color:var(--craie);height:100dvh;overflow:hidden}
+*{box-sizing:border-box}body{margin:0;font:16px/1.4 'Exo 2',system-ui,sans-serif;background:var(--nuit);color:var(--craie);height:100dvh;overflow:hidden}
 #map{position:fixed;inset:0}
-h1,h2,.gros{font-family:'Big Shoulders Display',Impact,sans-serif;line-height:.95;margin:0 0 10px}h1{font-size:72px}h2{font-size:34px}
+h1,h2,.gros{font-family:'Russo One',Impact,sans-serif;line-height:.95;margin:0 0 10px}h1{font-size:52px}h2{font-size:28px}
 .pan{position:fixed;z-index:1000;left:0;right:0;bottom:0;max-height:82dvh;overflow:auto;background:var(--nuit);border-top:6px solid var(--orange);border-radius:22px 22px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom))}
 .plein{top:0;max-height:none;border:0;border-radius:0;padding-top:calc(48px + env(safe-area-inset-top));background:repeating-linear-gradient(135deg,transparent 0 38px,#ffffff08 38px 76px),var(--nuit)}
 input,select,button{font:inherit;width:100%;padding:13px;margin-top:8px;border-radius:12px;border:2px solid #ffffff40;background:#ffffff10;color:inherit}
@@ -20,6 +20,23 @@ button{font-weight:700;cursor:pointer}button:disabled{opacity:.45}.go{background
 .msg{margin:6px 0}.msg audio{display:block;max-width:100%}
 .leaflet-tooltip{font-weight:700;border:0;background:var(--nuit);color:#fff}.leaflet-tooltip:before{display:none}
 [hidden]{display:none!important}
+.plein{background:radial-gradient(circle at 85% 8%,#ff6a1399,transparent 45%),radial-gradient(circle at 0 90%,#078f8299,transparent 50%),repeating-linear-gradient(28deg,transparent 0 58px,#ffffff12 58px 64px),repeating-linear-gradient(118deg,transparent 0 84px,#ffffff0d 84px 88px),linear-gradient(#1d2f5c,#0e1730)}
+.plein[data-f=rej]{background:radial-gradient(circle at 50% 0,#6a3df0aa,transparent 60%),repeating-radial-gradient(circle at 50% 110%,transparent 0 46px,#ffffff12 46px 49px),#14213d}
+.plein[data-f=lobby]{background:radial-gradient(circle at 10% 10%,#d9255799,transparent 55%),repeating-linear-gradient(60deg,transparent 0 40px,#ffffff0b 40px 80px),#14213d}
+.plein[data-f=aide],.plein[data-f=regl]{background:radial-gradient(circle at 90% 90%,#078f82aa,transparent 60%),radial-gradient(#ffffff22 2px,transparent 3px) 0 0/28px 28px,#14213d}
+.tuile{text-align:left;padding:18px;font-size:19px;backdrop-filter:blur(6px);box-shadow:0 6px 16px #0005}button:active{transform:scale(.97)}
+#outils{position:fixed;z-index:998;right:8px;top:calc(140px + env(safe-area-inset-top))}#outils button{display:block;width:46px;height:46px;padding:0;background:var(--nuit)}
+.sombre .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9)}.sansnoms .leaflet-tooltip{display:none}.grand button{padding:19px;font-size:19px}.grand #outils button{width:58px;height:58px;padding:0}
+
+#fond{position:fixed;inset:0;z-index:999;overflow:hidden;background:#14213d}
+#fond i{position:absolute;inset:-4%;background:center/cover;opacity:0;transition:opacity 2s;filter:blur(1px)}
+#fond i.vu{opacity:1;animation:pano 22s linear both}
+@keyframes pano{from{transform:scale(1.08);background-position:20% 50%}to{transform:scale(1.18);background-position:80% 50%}}
+#fond:after{content:"";position:absolute;inset:0;background:linear-gradient(#0b122899,#0b122855 45%,#0b1228cc)}
+#lieu{position:absolute;z-index:1;right:10px;top:calc(10px + env(safe-area-inset-top));font-size:12px;color:#fff;text-shadow:0 1px 3px #000}
+.pan.plein[data-f]{background:transparent;text-shadow:0 2px 6px #000a}
+.plein input,.plein button:not(.go),.plein details{background:#0b1228b3}
+#outils button{font-size:12px}
 </style></head><body>
 <div id="map"></div><div id="hud" hidden></div><div id="vue" class="pan plein"></div><div id="barre" class="pan" hidden></div><div id="feuille" class="pan" hidden></div>
 <script>
@@ -103,6 +120,64 @@ function bilan(){clearInterval(timer);ouvrir('');$('hud').hidden=$('barre').hidd
  const trace=()=>{calque.clearLayers();L.polygon(S.zone,{color:'#ff6a13',fillOpacity:.04}).addTo(calque);const lim=e.debut+$('t').value*1000;
   e.rang.forEach((p,i)=>{const l=p.path.filter(x=>x[2]<=lim).map(x=>[x[0],x[1]]);if(!l.length)return;L.polyline(l,{color:TEINTES[i%6],weight:4}).addTo(calque);point(l.at(-1),TEINTES[i%6],p.nom,7)})};
  $('t').oninput=trace;trace();$('fin').onclick=sortir}
+let P={nom:'',noms:true,sombre:false,vib:true,suivre:false,grand:false};
+try{Object.assign(P,JSON.parse(localStorage.umP||'{}'))}catch{}
+function garde(){try{localStorage.umP=JSON.stringify(P)}catch{}for(const[c,v]of[['sombre',P.sombre],['sansnoms',!P.noms],['grand',P.grand]])document.body.classList.toggle(c,v)}
+const OPTS={noms:'Pseudos sur la carte',sombre:'Carte sombre',suivre:'Carte qui me suit',vib:'Vibrations aux alertes',grand:'Gros boutons'};
+const reglages=()=>Object.entries(OPTS).map(([k,t])=>`<button class="tuile" data-o="${k}">${t} : ${P[k]?'oui':'non'}</button>`).join('');
+const AIDE='<p><b>Joueurs</b> : profitez de votre avance, fuyez, restez dans la zone. Les zones jaunes donnent des points.</p><p><b>Chasseurs</b> : les positions apparaissent à chaque révélation.</p><p><b>Drops</b> : approchez à moins de 20 m puis touchez « Ramasser ».</p><p><b>Hors zone</b> : ta position est visible en direct.</p><p><b>Attrapé</b> : déclare-le dans le menu.</p>';
+function brancheOpts(refaire){document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{P[b.dataset.o]=!P[b.dataset.o];garde();refaire()})}
+const outils=document.createElement('div');outils.id='outils';outils.hidden=true;document.body.append(outils);
+for(const[i,t,f]of[['Moi','Me recentrer',()=>pos&&map.setView(pos,18)],['Zone','Voir toute la zone',()=>{P.suivre=false;const z=S?S.zone:balises;if(z.length)map.fitBounds(z,{padding:[30,30]})}],['+','Zoomer',()=>map.zoomIn()],['−','Dézoomer',()=>map.zoomOut()],['Noms','Afficher les pseudos',()=>{P.noms=!P.noms;garde()}]]){const b=document.createElement('button');b.textContent=i;b.ariaLabel=t;b.onclick=f;outils.append(b)}
+map.on('dragstart',()=>{P.suivre=false});
+const montre0=montre;montre=(h,plein)=>{$('vue').dataset.f=ecran;montre0(h,plein);outils.hidden=!['config','run','end'].includes(ecran)};
+function page(nom,titre,corps){ecran=nom;montre(`<h2>${titre}</h2>${corps}<button id="ret">Retour</button>`);$('ret').onclick=accueil}
+const tuile=(id,t,c='')=>`<button id="${id}" class="tuile ${c}">${t}</button>`;
+const nomJ=()=>P.nom.trim()||'Joueur';
+accueil=()=>{S=null;ecran='accueil';clearInterval(timer);$('hud').hidden=$('barre').hidden=$('feuille').hidden=true;calque.clearLayers();
+ montre(`<h1>Urban<br>Manhunt</h1><p>La ville est le terrain.</p><input id="nom" placeholder="Ton pseudo" maxlength="16" value="${esc(P.nom)}">${pos?'':tuile('loc','Activer ma localisation','go')}${tuile('nouv','Créer une partie',pos?'go':'')}${tuile('join','Rejoindre avec un code')}${tuile('aide','Comment jouer')}${tuile('regl','Réglages')}`);
+ $('nom').oninput=e=>{P.nom=e.target.value;garde()};
+ const avecGps=f=>()=>pos?f():gps().then(f,alert);
+ if($('loc'))$('loc').onclick=avecGps(accueil);
+ $('nouv').onclick=avecGps(()=>config(nomJ()));
+ $('join').onclick=avecGps(()=>{page('rej','Rejoindre',`<input id="code" class="code" placeholder="CODE" maxlength="5" autocapitalize="characters">${tuile('rej','Entrer dans la partie','go')}`);
+  $('rej').onclick=async()=>{sess=null;const j=await agir({a:'join',code:$('code').value.trim(),nom:nomJ()});if(j)entrer(j)}});
+ $('aide').onclick=()=>page('aide','Comment jouer',AIDE);
+ const r=()=>{page('regl','Réglages',reglages());brancheOpts(r)};$('regl').onclick=r};
+const config0=config;config=nom=>{config0(nom);outils.hidden=false;
+ $('vue').insertAdjacentHTML('beforeend','<div class="ligne"><button data-m="10,60,60,90,60">Rapide</button><button data-m="20,120,120,180,90">Normale</button><button data-m="60,300,300,420,180">Longue</button></div><div class="ligne"><button id="ici">Balise ici</button><button id="vide">Tout effacer</button><button id="ret">Retour</button></div>');
+ document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{b.dataset.m.split(',').forEach((v,i)=>$(['duree','avance','revJ','revC','drop'][i]).value=v);document.querySelectorAll('[data-m]').forEach(x=>x.classList.toggle('go',x===b))});
+ $('ici').onclick=()=>{if(pos){balises.push([...pos]);dessine()}};$('vide').onclick=()=>{balises.length=0;dessine()};$('ret').onclick=accueil};
+const ouvrir0=ouvrir;ouvrir=o=>{const f=$('feuille'),x='<button id="x">Fermer</button>';
+ if(['joueurs','regl','aide'].includes(o)){onglet=o;f.hidden=false;
+  if(o==='aide')f.innerHTML='<h2>Comment jouer</h2>'+AIDE+x;
+  if(o==='regl'){f.innerHTML='<h2>Réglages</h2>'+reglages()+x;brancheOpts(()=>ouvrir('regl'))}
+  if(o==='joueurs'){f.innerHTML='<h2>Participants</h2>'+S.players.map((p,i)=>`<button class="tuile" data-v="${i}" style="border-color:var(--${p.role})">${esc(p.nom)} · ${p.role}${p.caught?' · attrapé':p.pos&&pos?' · '+Math.round(map.distance(pos,p.pos))+' m'+(p.live?'':' (révélé)'):' · position cachée'}</button>`).join('')+x;
+   f.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{const p=S.players[b.dataset.v];if(p.pos){P.suivre=false;ouvrir('');map.setView(p.pos,18)}})}
+  $('x').onclick=()=>ouvrir('');return}
+ ouvrir0(o);
+ if(o==='menu'){$('x').insertAdjacentHTML('beforebegin','<button id="mj">Participants</button><button id="mr">Réglages</button><button id="ma">Aide</button>');$('mj').onclick=()=>ouvrir('joueurs');$('mr').onclick=()=>ouvrir('regl');$('ma').onclick=()=>ouvrir('aide')}};
+const lobby0=lobby;lobby=()=>{lobby0();if($('part'))return;
+ $('vue').insertAdjacentHTML('beforeend','<button id="part" class="tuile">Partager le code</button><div class="ligne"><button id="la">Aide</button><button id="lr">Réglages</button></div>');
+ $('part').onclick=()=>{const text='Rejoins ma partie Urban Manhunt, code '+S.code+' : '+location.origin;(navigator.share?navigator.share({text}):navigator.clipboard.writeText(text).then(()=>alert('Invitation copiée'))).catch(()=>{})};
+ $('la').onclick=()=>ouvrir('aide');$('lr').onclick=()=>ouvrir('regl')};
+const recevoir0=recevoir;recevoir=j=>{const n=after;recevoir0(j);outils.hidden=!['run','end'].includes(ecran);
+ if(P.vib&&n&&j.msgs.some(m=>m.id>n&&m.canal==='info'))navigator.vibrate?.(200);
+ if(P.suivre&&pos&&ecran==='run')map.panTo(pos)};
+const bilan0=bilan;bilan=()=>{bilan0();outils.hidden=false;$('fin').insertAdjacentHTML('beforebegin','<button id="lire" class="tuile">Rejouer les parcours</button>');
+ $('lire').onclick=()=>{const t=$('t');let v=0;const i=setInterval(()=>{v+=t.max/150;t.value=v;t.oninput();if(v>=t.max||!t.isConnected)clearInterval(i)},100)}};
+garde();
+const fond=document.createElement('div');fond.id='fond';fond.hidden=true;fond.innerHTML='<i></i><i></i><a id="lieu" target="_blank" rel="noopener"></a>';document.body.append(fond);
+const LIEUX={'Chidorigafuchi':'Cerisiers à Tokyo','Mount Fuji':'Mont Fuji','Fushimi Inari-taisha':'Kyoto','Santorini':'Santorin','Venice':'Venise','Hallstatt':'Hallstatt, Autriche','Chefchaouen':'Chefchaouen, Maroc','Salar de Uyuni':'Salar d’Uyuni, Bolivie','Zhangjiajie National Forest Park':'Zhangjiajie, Chine','Banff National Park':'Banff, Canada','Lofoten':'Îles Lofoten','Hong Kong':'Hong Kong','Cappadocia':'Cappadoce','Plitvice Lakes National Park':'Lacs de Plitvice','Colmar':'Colmar','Socotra':'Socotra, Yémen','Faroe Islands':'Îles Féroé','New York City':'New York'};
+let vues=[],nv=0;
+function suivante(){if(!vues.length||fond.hidden||document.hidden)return;const v=vues[nv%vues.length],img=new Image();
+ img.onload=()=>{const c=fond.querySelectorAll('i'),e=c[nv%2];e.style.backgroundImage=`url("${v.url}")`;c[(nv+1)%2].classList.remove('vu');e.classList.add('vu');$('lieu').textContent=LIEUX[v.titre]+' · photo Wikipédia';$('lieu').href='https://en.wikipedia.org/wiki/'+encodeURIComponent(v.titre);nv++};
+ img.onerror=()=>{vues.splice(nv%vues.length,1)};img.src=v.url}
+fetch('https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageimages&piprop=thumbnail&pithumbsize=1280&pilimit=50&titles='+encodeURIComponent(Object.keys(LIEUX).join('|'))).then(r=>r.json()).then(j=>{
+ const q=j.query,nom=t=>(q.redirects||[]).find(r=>r.to===t)?.from||t;
+ vues=Object.values(q.pages).filter(p=>p.thumbnail).map(p=>({titre:nom(p.title),url:p.thumbnail.source})).sort(()=>Math.random()-.5);suivante()}).catch(()=>{});
+setInterval(suivante,12000);
+const montre1=montre;montre=(h,plein)=>{montre1(h,plein);const cache=!h||plein===false,avant=fond.hidden;fond.hidden=cache;if(avant&&!cache)suivante()};
 if(sess){montre('<h1>Urban<br>Manhunt</h1><button class="go" id="rep">Reprendre la partie '+esc(sess.code)+'</button><button id="non">Abandonner</button>');$('rep').onclick=()=>gps().then(()=>entrer(sess),alert);$('non').onclick=sortir}else accueil();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>
