@@ -48,6 +48,8 @@ h1,h2,.gros{text-shadow:0 2px 0 #c2480a,0 4px 0 #7a2c05,0 8px 14px #000a}
 .pion .nom{position:absolute;bottom:32px;left:50%;transform:translateX(-50%);white-space:nowrap;background:linear-gradient(#fff3,#0006),var(--c,#14213d)}
 .nom.or{background:linear-gradient(#ffd75e,#d99500)}.sansnoms .nom{display:none}.sombre .maplibregl-canvas{filter:invert(1) hue-rotate(180deg) brightness(.95)}
 .maplibregl-ctrl-attrib{font-size:10px;color:#222}
+#toast{position:fixed;z-index:2000;left:12px;right:12px;top:40%;padding:16px;border-radius:14px;border:3px solid #fff;background:#14213d;font-weight:700;text-align:center;box-shadow:0 10px 30px #000a;pointer-events:none}
+body.danger:after{content:"";position:fixed;inset:0;z-index:1500;pointer-events:none;box-shadow:inset 0 0 70px 20px #ff1744;animation:battement 1s infinite}@keyframes battement{50%{opacity:.25}}
 </style></head><body>
 <div id="map"></div><div id="hud" hidden></div><div id="vue" class="pan plein"></div><div id="barre" class="pan" hidden></div><div id="feuille" class="pan" hidden></div>
 <script>
@@ -62,7 +64,7 @@ function habille(){
   if(c.type==='background')set('background-color','#f1e6cf');
   if(c.type==='fill'){if(s==='water')set('fill-color','#45b4f5');if(s==='park'||/grass|wood|park/.test(id))set('fill-color','#86d17a')}
   if(c.type==='line'&&s==='transportation'&&!/rail/.test(id))set('line-color',/casing/.test(id)?'#c7ad80':'#fffaf0')}
- m.addLayer({id:'immeubles',type:'fill-extrusion',source:'openmaptiles','source-layer':'building',minzoom:13,paint:{'fill-extrusion-color':['interpolate',['linear'],['coalesce',['get','render_height'],6],0,'#f2c79b',15,'#e99a78',35,'#a98bd0',90,'#6f8fe0'],'fill-extrusion-height':['coalesce',['get','render_height'],6],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':.88}});
+ m.addLayer({id:'immeubles',type:'fill-extrusion',source:'openmaptiles','source-layer':'building',minzoom:13,paint:{'fill-extrusion-color':['match',['%',['to-number',['coalesce',['id'],['get','render_height'],0]],6],0,'#ff6b6b',1,'#ffd23f',2,'#2ec4b6',3,'#8e6cff',4,'#ff8fc7','#ff9f43'],'fill-extrusion-height':['coalesce',['get','render_height'],6],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':.88}});
  m.addSource('jeu',{type:'geojson',data:vide()});
  const de=t=>['==',['get','t'],t];
  m.addLayer({id:'fonds',type:'fill',source:'jeu',filter:de('zone'),paint:{'fill-color':['get','c'],'fill-opacity':.08}});
@@ -111,7 +113,7 @@ function config(nom){ecran='config';balises=[];
  const champ=(id,t,v)=>`<label>${t}<input type="number" inputmode="numeric" id="${id}" value="${v}"></label>`;
  montre(`<h2>Ta partie</h2><p>Touche la carte pour poser au moins 3 balises.</p><details><summary>Réglages du temps</summary>${champ('duree','Durée de la chasse (min)',20)}${champ('avance','Avance des joueurs (s)',120)}${champ('revJ','Révélation des joueurs toutes les (s)',120)}${champ('revC','Révélation des chasseurs toutes les (s)',180)}${champ('drop','Un drop toutes les (s)',90)}</details><div class="ligne"><button id="eff">Retirer une balise</button><button id="ok" class="go" disabled>Générer le code</button></div>`,false);
  $('eff').onclick=()=>{balises.pop();dessine()};
- $('ok').onclick=async()=>{const cfg={};for(const k of['duree','avance','revJ','revC','drop'])cfg[k]=$(k).value;sess=null;const j=await agir({a:'create',nom,cfg,zone:balises});if(j)entrer(j)};dessine()}
+ $('ok').onclick=async()=>{const cfg={};for(const k of['duree','avance','revJ','revC','drop','infection'])cfg[k]=$(k).value;sess=null;const j=await agir({a:'create',nom,cfg,zone:balises});if(j)entrer(j)};dessine()}
 map.on('click',e=>{if(ecran==='config'){balises.push([e.latlng.lat,e.latlng.lng]);dessine()}});
 function entrer(j){sess={code:j.code,token:j.token};try{localStorage.um=JSON.stringify(sess)}catch{}msgs=[];after=0;ecran='';clearInterval(timer);timer=setInterval(sync,2000);sync()}
 function sortir(){sess=null;try{delete localStorage.um}catch{}accueil()}
@@ -172,7 +174,7 @@ try{Object.assign(P,JSON.parse(localStorage.umP||'{}'))}catch{}
 function garde(){try{localStorage.umP=JSON.stringify(P)}catch{}for(const[c,v]of[['sombre',P.sombre],['sansnoms',!P.noms],['grand',P.grand]])document.body.classList.toggle(c,v)}
 const OPTS={noms:'Pseudos sur la carte',sombre:'Carte sombre',suivre:'Carte qui me suit',vib:'Vibrations aux alertes',grand:'Gros boutons'};
 const reglages=()=>Object.entries(OPTS).map(([k,t])=>`<button class="tuile" data-o="${k}">${t} : ${P[k]?'oui':'non'}</button>`).join('');
-const AIDE='<p><b>Joueurs</b> : profitez de votre avance, fuyez, restez dans la zone. Les zones jaunes donnent des points.</p><p><b>Chasseurs</b> : les positions apparaissent à chaque révélation.</p><p><b>Drops</b> : approchez à moins de 20 m puis touchez « Ramasser ».</p><p><b>Hors zone</b> : ta position est visible en direct.</p><p><b>Attrapé</b> : déclare-le dans le menu.</p>';
+const AIDE='<p><b>Joueurs</b> : profitez de votre avance, fuyez, restez dans la zone. Les zones jaunes donnent des points.</p><p><b>Chasseurs</b> : les positions apparaissent à chaque révélation.</p><p><b>Drops</b> : approchez à moins de 20 m puis touchez « Ramasser ».</p><p><b>Hors zone</b> : ta position est visible en direct.</p><p><b>Alerte</b> : un joueur est prévenu quand un chasseur est à moins de 100 m.</p><p><b>Sonar</b> : toutes les 2 minutes, un chasseur connaît la distance du joueur le plus proche.</p><p><b>Sprint final</b> : sur les 3 dernières minutes, les révélations vont deux fois plus vite.</p><p><b>Infection</b> : si activée, un joueur attrapé devient chasseur.</p><p><b>Attrapé</b> : déclare-le dans le menu.</p>';
 function brancheOpts(refaire){document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{P[b.dataset.o]=!P[b.dataset.o];garde();refaire()})}
 const outils=document.createElement('div');outils.id='outils';outils.hidden=true;document.body.append(outils);
 for(const[i,t,f]of[['Moi','Me recentrer',()=>pos&&map.setView(pos,18)],['Zone','Voir toute la zone',()=>{P.suivre=false;const z=S?S.zone:balises;if(z.length)map.fitBounds(z,{padding:[30,30]})}],['+','Zoomer',()=>map.zoomIn()],['−','Dézoomer',()=>map.zoomOut()],['3D','Vue 3D ou à plat',()=>map.relief()],['Noms','Afficher les pseudos',()=>{P.noms=!P.noms;garde()}]]){const b=document.createElement('button');b.textContent=i;b.ariaLabel=t;b.onclick=f;outils.append(b)}
@@ -225,6 +227,18 @@ fetch('https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&redi
  vues=Object.values(q.pages).filter(p=>p.thumbnail).map(p=>({titre:nom(p.title),url:p.thumbnail.source})).sort(()=>Math.random()-.5);suivante()}).catch(()=>{});
 setInterval(suivante,12000);
 const montre1=montre;montre=(h,plein)=>{montre1(h,plein);const cache=!h||plein===false,avant=fond.hidden;fond.hidden=cache;if(avant&&!cache)suivante()};
+const toast=document.createElement('div');toast.id='toast';toast.hidden=true;document.body.append(toast);let tt;
+window.alert=t=>{toast.textContent=t;toast.hidden=false;clearTimeout(tt);tt=setTimeout(()=>toast.hidden=true,5000)};
+const config1=config;config=nom=>{config1(nom);$('vue').querySelector('details').insertAdjacentHTML('afterend','<input type="hidden" id="infection" value="0"><button id="inf">Mode infection : non</button>');
+ $('inf').onclick=()=>{const v=$('infection').value==='1'?0:1;$('infection').value=v;$('inf').textContent='Mode infection : '+(v?'oui':'non')}};
+let enDanger=false;
+const recevoir1=recevoir;recevoir=j=>{recevoir1(j);if(!sess)return;
+ document.body.classList.toggle('danger',!!j.danger);if(j.danger&&!enDanger){alert('Un chasseur est à moins de 100 m !');if(P.vib)navigator.vibrate?.([200,100,200,100,400])}enDanger=!!j.danger;
+ if(j.status!=='run')return;let b=$('sonar');if(!b){$('barre').insertAdjacentHTML('afterbegin','<button class="go" id="sonar"></button>');b=$('sonar');b.onclick=()=>agir({a:'sonar'})}
+ b.hidden=j.me.role!=='chasseur'||j.avance>0;b.disabled=j.sonar>0;b.textContent=j.sonar?'Sonar dans '+mmss(j.sonar):'Lancer le sonar'};
+const ouvrir1=ouvrir;ouvrir=o=>{ouvrir1(o);if(o!=='chat')return;
+ $('txt').parentElement.insertAdjacentHTML('beforebegin','<div class="ligne">'+['Par ici','Chasseur en vue','Besoin d’aide'].map(t=>`<button data-r="${t}">${t}</button>`).join('')+'</div>');
+ document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>agir({a:'chat',canal,text:b.dataset.r}))};
 if(sess){montre('<h1>Urban<br>Manhunt</h1><button class="go" id="rep">Reprendre la partie '+esc(sess.code)+'</button><button id="non">Abandonner</button>');$('rep').onclick=()=>gps().then(()=>entrer(sess),alert);$('non').onclick=sortir}else accueil();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>
