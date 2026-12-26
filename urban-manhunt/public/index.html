@@ -2,11 +2,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#14213d"><title>Urban Manhunt</title>
-<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Exo+2:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;700&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <style>
-:root{--nuit:#14213d;--craie:#f4f6fb;--orange:#ff6a13;--joueur:#078f82;--chasseur:#d92557;--or:#ffc531}
+:root{--nuit:#14213d;--craie:#f4f6fb;--orange:#fcee0a;--joueur:#00b8c4;--chasseur:#ff2a6d;--or:#ffc531}
 *{box-sizing:border-box}body{margin:0;font:16px/1.4 'Exo 2',system-ui,sans-serif;background:var(--nuit);color:var(--craie);height:100dvh;overflow:hidden}
 #map{position:fixed!important;inset:0}
 h1,h2,.gros{font-family:'Russo One',Impact,sans-serif;line-height:.95;margin:0 0 10px}h1{font-size:52px}h2{font-size:28px}
@@ -20,10 +20,10 @@ button{font-weight:700;cursor:pointer}button:disabled{opacity:.45}.go{background
 .msg{margin:6px 0}.msg audio{display:block;max-width:100%}
 .leaflet-tooltip{font-weight:700;border:0;background:var(--nuit);color:#fff}.leaflet-tooltip:before{display:none}
 [hidden]{display:none!important}
-.plein{background:radial-gradient(circle at 85% 8%,#ff6a1399,transparent 45%),radial-gradient(circle at 0 90%,#078f8299,transparent 50%),repeating-linear-gradient(28deg,transparent 0 58px,#ffffff12 58px 64px),repeating-linear-gradient(118deg,transparent 0 84px,#ffffff0d 84px 88px),linear-gradient(#1d2f5c,#0e1730)}
+.plein{background:radial-gradient(circle at 85% 8%,#fcee0a99,transparent 45%),radial-gradient(circle at 0 90%,#00b8c499,transparent 50%),repeating-linear-gradient(28deg,transparent 0 58px,#ffffff12 58px 64px),repeating-linear-gradient(118deg,transparent 0 84px,#ffffff0d 84px 88px),linear-gradient(#1d2f5c,#0e1730)}
 .plein[data-f=rej]{background:radial-gradient(circle at 50% 0,#6a3df0aa,transparent 60%),repeating-radial-gradient(circle at 50% 110%,transparent 0 46px,#ffffff12 46px 49px),#14213d}
-.plein[data-f=lobby]{background:radial-gradient(circle at 10% 10%,#d9255799,transparent 55%),repeating-linear-gradient(60deg,transparent 0 40px,#ffffff0b 40px 80px),#14213d}
-.plein[data-f=aide],.plein[data-f=regl]{background:radial-gradient(circle at 90% 90%,#078f82aa,transparent 60%),radial-gradient(#ffffff22 2px,transparent 3px) 0 0/28px 28px,#14213d}
+.plein[data-f=lobby]{background:radial-gradient(circle at 10% 10%,#ff2a6d99,transparent 55%),repeating-linear-gradient(60deg,transparent 0 40px,#ffffff0b 40px 80px),#14213d}
+.plein[data-f=aide],.plein[data-f=regl]{background:radial-gradient(circle at 90% 90%,#00b8c4aa,transparent 60%),radial-gradient(#ffffff22 2px,transparent 3px) 0 0/28px 28px,#14213d}
 .tuile{text-align:left;padding:18px;font-size:19px;backdrop-filter:blur(6px);box-shadow:0 6px 16px #0005}button:active{transform:scale(.97)}
 #outils{position:fixed;z-index:998;right:8px;top:calc(140px + env(safe-area-inset-top))}#outils button{display:block;width:46px;height:46px;padding:0;background:var(--nuit)}
 .sombre .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9)}.sansnoms .leaflet-tooltip{display:none}.grand button{padding:19px;font-size:19px}.grand #outils button{width:58px;height:58px;padding:0}
@@ -39,7 +39,7 @@ button{font-weight:700;cursor:pointer}button:disabled{opacity:.45}.go{background
 #outils button{font-size:12px}
 button{position:relative;border:0!important;color:#fff;background:linear-gradient(#4a63a8,#2d4077);box-shadow:inset 0 2px 0 #ffffff55,0 5px 0 #17234a,0 10px 16px #0007;margin-bottom:8px;text-shadow:0 2px 2px #0007;transition:transform .08s,box-shadow .08s}
 .plein button:not(.go),#outils button{background:linear-gradient(#4a63a8,#2d4077)}
-button.go,.plein button.go{background:linear-gradient(#ffa23a,#f4590c);color:#fff;box-shadow:inset 0 2px 0 #ffffff77,0 5px 0 #9c3404,0 10px 18px #ff6a1366}
+button.go,.plein button.go{background:linear-gradient(#ffa23a,#f4590c);color:#fff;box-shadow:inset 0 2px 0 #ffffff77,0 5px 0 #9c3404,0 10px 18px #fcee0a66}
 button:active{transform:translateY(4px);box-shadow:inset 0 2px 0 #ffffff33,0 1px 0 #17234a,0 3px 6px #0007}
 .tuile{border-left:8px solid var(--or)!important;text-transform:uppercase;letter-spacing:.5px}
 h1,h2,.gros{text-shadow:0 2px 0 #c2480a,0 4px 0 #7a2c05,0 8px 14px #000a}
@@ -50,6 +50,18 @@ h1,h2,.gros{text-shadow:0 2px 0 #c2480a,0 4px 0 #7a2c05,0 8px 14px #000a}
 .maplibregl-ctrl-attrib{font-size:10px;color:#222}
 #toast{position:fixed;z-index:2000;left:12px;right:12px;top:40%;padding:16px;border-radius:14px;border:3px solid #fff;background:#14213d;font-weight:700;text-align:center;box-shadow:0 10px 30px #000a;pointer-events:none}
 body.danger:after{content:"";position:fixed;inset:0;z-index:1500;pointer-events:none;box-shadow:inset 0 0 70px 20px #ff1744;animation:battement 1s infinite}@keyframes battement{50%{opacity:.25}}
+:root{--nuit:#0b0b14;--craie:#e8fbff;--orange:#fcee0a;--or:#fcee0a;--joueur:#00b8c4;--chasseur:#ff2a6d;--cy:#00f0ff}
+body,input,select,button{font-family:'Chakra Petch',system-ui,sans-serif!important}
+h1,h2,.gros{font-family:'Chakra Petch',sans-serif!important;font-weight:700;text-transform:uppercase;text-shadow:-2px 0 #00f0ff,2px 0 #ff2a6d,0 6px 16px #000!important}
+button,.plein button:not(.go),#outils button{border:0!important;border-radius:0!important;text-transform:uppercase;letter-spacing:1.5px;font-weight:700;color:var(--cy)!important;text-shadow:none!important;background:linear-gradient(90deg,#00f0ff22,transparent 60%),#0d0f1cee!important;box-shadow:inset 4px 0 0 var(--cy),inset 0 0 0 1px #00f0ff77!important;clip-path:polygon(0 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%)}
+button.go,.plein button.go{color:#0b0b14!important;background:#fcee0a!important;box-shadow:inset -8px 0 0 #ff2a6d,inset 0 -3px 0 #00000055!important}
+button:active{transform:translateX(3px)!important;filter:brightness(1.4)}.tuile{border:0!important}
+#outils button{box-shadow:inset 0 0 0 1px var(--cy)!important;letter-spacing:0}
+button[data-p]{box-shadow:inset 8px 0 0 var(--cy),inset 0 0 0 1px #ffffff44!important}button[data-p][style*=chasseur]{box-shadow:inset 8px 0 0 var(--chasseur),inset 0 0 0 1px #ffffff44!important}
+input,details{border-radius:0!important;border:1px solid #00f0ff77!important}
+.pan:not(.plein){border-radius:0!important;border-top:2px solid #fcee0a!important;background:#0b0b14f2}
+#hud,#toast{border-radius:0!important;clip-path:polygon(0 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%);background:#0b0b14ee!important}#toast{border:0!important;box-shadow:inset 0 0 0 2px #fcee0a}
+.nom,.nom.or{border-radius:0!important;border:1px solid var(--cy)!important;text-transform:uppercase;box-shadow:3px 3px 0 #ff2a6d!important}.nom.or{color:#0b0b14;background:#fcee0a!important;text-shadow:none}
 </style></head><body>
 <div id="map"></div><div id="hud" hidden></div><div id="vue" class="pan plein"></div><div id="barre" class="pan" hidden></div><div id="feuille" class="pan" hidden></div>
 <script>
@@ -113,7 +125,7 @@ function config(nom){ecran='config';balises=[];
  const champ=(id,t,v)=>`<label>${t}<input type="number" inputmode="numeric" id="${id}" value="${v}"></label>`;
  montre(`<h2>Ta partie</h2><p>Touche la carte pour poser au moins 3 balises.</p><details><summary>Réglages du temps</summary>${champ('duree','Durée de la chasse (min)',20)}${champ('avance','Avance des joueurs (s)',120)}${champ('revJ','Révélation des joueurs toutes les (s)',120)}${champ('revC','Révélation des chasseurs toutes les (s)',180)}${champ('drop','Un drop toutes les (s)',90)}</details><div class="ligne"><button id="eff">Retirer une balise</button><button id="ok" class="go" disabled>Générer le code</button></div>`,false);
  $('eff').onclick=()=>{balises.pop();dessine()};
- $('ok').onclick=async()=>{const cfg={};for(const k of['duree','avance','revJ','revC','drop','infection'])cfg[k]=$(k).value;sess=null;const j=await agir({a:'create',nom,cfg,zone:balises});if(j)entrer(j)};dessine()}
+ $('ok').onclick=async()=>{const cfg={};for(const k of['duree','avance','revJ','revC','drop'])cfg[k]=$(k).value;sess=null;const j=await agir({a:'create',nom,cfg,zone:balises});if(j)entrer(j)};dessine()}
 map.on('click',e=>{if(ecran==='config'){balises.push([e.latlng.lat,e.latlng.lng]);dessine()}});
 function entrer(j){sess={code:j.code,token:j.token};try{localStorage.um=JSON.stringify(sess)}catch{}msgs=[];after=0;ecran='';clearInterval(timer);timer=setInterval(sync,2000);sync()}
 function sortir(){sess=null;try{delete localStorage.um}catch{}accueil()}
@@ -131,7 +143,7 @@ async function quitter(){if(confirm('Quitter la partie ?')){await agir({a:'quit'
 const proche=()=>pos&&S.drops.find(d=>map.distance(d.p,pos)<=20);
 function jeu(neuf){montre('');const m=S.me,h=$('hud');h.hidden=false;h.style.setProperty('--c',`var(--${m.role})`);
  const info=neuf.filter(x=>x.canal==='info').at(-1);if(info)h.dataset.i=info.text;
- h.innerHTML=`<div class="gros" style="font-size:30px">${S.avance?(m.role==='joueur'?'Fuis ! ':'Attends ')+mmss(S.avance):mmss(S.reste)}</div>${m.caught?'Tu es attrapé':m.role+' · '+m.score+' pts'}${S.avance?'':` · joueurs révélés dans ${mmss(S.revJ)}, chasseurs dans ${mmss(S.revC)}`}<br><small>GPS ± ${prec??'?'} m. ${esc(h.dataset.i||'')}</small>`;
+ h.innerHTML=`<div class="gros" style="font-size:30px">${S.avance?(m.role==='joueur'?'Fuis ! ':'Attends ')+mmss(S.avance):mmss(S.reste)}</div>${m.caught?'Spectateur':m.role+' · '+m.score+' pts'}${S.avance?'':` · joueurs révélés dans ${mmss(S.revJ)}, chasseurs dans ${mmss(S.revC)}`}<br><small>GPS ± ${prec??'?'} m. ${esc(h.dataset.i||'')}</small>`;
  const b=$('barre');b.hidden=false;if(!b.firstChild){b.innerHTML='<button class="go" id="ram" hidden>Ramasser le drop</button><div class="ligne"><button id="bj">Jokers</button><button id="bc">Chat</button><button id="bm">Menu</button></div>';
   $('bj').onclick=()=>ouvrir('jokers');$('bc').onclick=()=>ouvrir('chat');$('bm').onclick=()=>ouvrir('menu');$('ram').onclick=()=>{const d=proche();if(d)agir({a:'ramasser',drop:d.id})}}
  $('ram').hidden=m.caught||!proche();$('bj').textContent=`Jokers (${m.jokers.length})`}
@@ -155,18 +167,18 @@ async function vocal(){if(rec){rec.stop();return}
   r.onstop=()=>{rec=null;flux.getTracks().forEach(t=>t.stop());const l=new FileReader();l.onload=()=>agir({a:'chat',canal:c,audio:l.result});l.readAsDataURL(new Blob(morceaux,{type:r.mimeType}));if($('voc'))$('voc').textContent='Enregistrer un vocal'};
   r.start();$('voc').textContent='Arrêter et envoyer';setTimeout(()=>r.state==='recording'&&r.stop(),30000)}
  catch{alert('Accepte l’accès au micro pour envoyer des vocaux')}}
-const couleur=r=>r==='joueur'?'#078f82':'#d92557';
+const couleur=r=>r==='joueur'?'#00b8c4':'#ff2a6d';
 function point(p,c,nom,r=9){return L.circleMarker(p,{radius:r,color:'#fff',weight:3,fillColor:c,fillOpacity:1,interactive:false}).bindTooltip(esc(nom),{permanent:true,direction:'top',offset:[0,-8]}).addTo(calque)}
 function dessine(){calque.clearLayers();const z=S?S.zone:balises;
- if(z.length)L.polygon(z,{color:'#ff6a13',weight:4,fillOpacity:.06,interactive:false}).addTo(calque);
- if(ecran==='config'){z.forEach(p=>L.circleMarker(p,{radius:6,color:'#ff6a13',interactive:false}).addTo(calque));if($('ok'))$('ok').disabled=z.length<3}
+ if(z.length)L.polygon(z,{color:'#fcee0a',weight:4,fillOpacity:.06,interactive:false}).addTo(calque);
+ if(ecran==='config'){z.forEach(p=>L.circleMarker(p,{radius:6,color:'#fcee0a',interactive:false}).addTo(calque));if($('ok'))$('ok').disabled=z.length<3}
  if(S){S.zones.forEach(z=>L.circle(z.p,{radius:z.r,color:'#b98500',fillColor:'#ffc531',fillOpacity:.4,interactive:false}).bindTooltip('Points '+mmss(z.reste),{permanent:true,direction:'center'}).addTo(calque));
   S.drops.forEach(d=>point(d.p,'#ffc531','Drop',11));
   S.players.forEach(p=>p.pos&&p.id!==S.me.id&&point(p.pos,couleur(p.role),p.nom+(p.out?' (hors zone)':p.live?'':' (révélé)')))}
  if(pos)point(pos,S?couleur(S.me.role):'#14213d','Toi')}
-function bilan(){clearInterval(timer);ouvrir('');$('hud').hidden=$('barre').hidden=true;const e=S.end,TEINTES=['#078f82','#d92557','#6a3df0','#e07b00','#0a66ff','#7a4a21'];
+function bilan(){clearInterval(timer);ouvrir('');$('hud').hidden=$('barre').hidden=true;const e=S.end,TEINTES=['#00b8c4','#ff2a6d','#6a3df0','#e07b00','#0a66ff','#7a4a21'];
  montre(`<h2>${esc(e.motif)}</h2><p>Temps total : ${mmss(e.total)}</p>${e.rang.map((p,i)=>`<p style="border-left:8px solid ${TEINTES[i%6]};padding-left:10px;margin:8px 0"><b>${i+1}. ${esc(p.nom)}</b> : ${p.score} pts<br><small>${p.role}, ${p.d} m${p.role==='joueur'?`, survie ${mmss(p.vie)}, ${p.zone} pts de zone`:''}</small></p>`).join('')}<label>Revoir la partie<input type="range" id="t" min="0" max="${e.total}" value="${e.total}"></label><button id="fin" class="go">Nouvelle partie</button>`,false);
- const trace=()=>{calque.clearLayers();L.polygon(S.zone,{color:'#ff6a13',fillOpacity:.04}).addTo(calque);const lim=e.debut+$('t').value*1000;
+ const trace=()=>{calque.clearLayers();L.polygon(S.zone,{color:'#fcee0a',fillOpacity:.04}).addTo(calque);const lim=e.debut+$('t').value*1000;
   e.rang.forEach((p,i)=>{const l=p.path.filter(x=>x[2]<=lim).map(x=>[x[0],x[1]]);if(!l.length)return;L.polyline(l,{color:TEINTES[i%6],weight:4}).addTo(calque);point(l.at(-1),TEINTES[i%6],p.nom,7)})};
  $('t').oninput=trace;trace();$('fin').onclick=sortir}
 let P={nom:'',noms:true,sombre:false,vib:true,suivre:false,grand:false};
@@ -174,7 +186,7 @@ try{Object.assign(P,JSON.parse(localStorage.umP||'{}'))}catch{}
 function garde(){try{localStorage.umP=JSON.stringify(P)}catch{}for(const[c,v]of[['sombre',P.sombre],['sansnoms',!P.noms],['grand',P.grand]])document.body.classList.toggle(c,v)}
 const OPTS={noms:'Pseudos sur la carte',sombre:'Carte sombre',suivre:'Carte qui me suit',vib:'Vibrations aux alertes',grand:'Gros boutons'};
 const reglages=()=>Object.entries(OPTS).map(([k,t])=>`<button class="tuile" data-o="${k}">${t} : ${P[k]?'oui':'non'}</button>`).join('');
-const AIDE='<p><b>Joueurs</b> : profitez de votre avance, fuyez, restez dans la zone. Les zones jaunes donnent des points.</p><p><b>Chasseurs</b> : les positions apparaissent à chaque révélation.</p><p><b>Drops</b> : approchez à moins de 20 m puis touchez « Ramasser ».</p><p><b>Hors zone</b> : ta position est visible en direct.</p><p><b>Alerte</b> : un joueur est prévenu quand un chasseur est à moins de 100 m.</p><p><b>Sonar</b> : toutes les 2 minutes, un chasseur connaît la distance du joueur le plus proche.</p><p><b>Sprint final</b> : sur les 3 dernières minutes, les révélations vont deux fois plus vite.</p><p><b>Infection</b> : si activée, un joueur attrapé devient chasseur.</p><p><b>Attrapé</b> : déclare-le dans le menu.</p>';
+const AIDE='<p><b>Joueurs</b> : profitez de votre avance, fuyez, restez dans la zone. Les zones jaunes donnent des points.</p><p><b>Chasseurs</b> : les positions apparaissent à chaque révélation.</p><p><b>Drops</b> : approchez à moins de 20 m puis touchez « Ramasser ».</p><p><b>Hors zone</b> : ta position est visible en direct.</p><p><b>Alerte</b> : un joueur est prévenu quand un chasseur est à moins de 100 m.</p><p><b>Sonar</b> : toutes les 2 minutes, un chasseur connaît la distance du joueur le plus proche.</p><p><b>Sprint final</b> : sur les 3 dernières minutes, les révélations vont deux fois plus vite.</p><p><b>Attrapé</b> : déclare-le dans le menu, puis choisis de devenir chasseur ou spectateur.</p>';
 function brancheOpts(refaire){document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{P[b.dataset.o]=!P[b.dataset.o];garde();refaire()})}
 const outils=document.createElement('div');outils.id='outils';outils.hidden=true;document.body.append(outils);
 for(const[i,t,f]of[['Moi','Me recentrer',()=>pos&&map.setView(pos,18)],['Zone','Voir toute la zone',()=>{P.suivre=false;const z=S?S.zone:balises;if(z.length)map.fitBounds(z,{padding:[30,30]})}],['+','Zoomer',()=>map.zoomIn()],['−','Dézoomer',()=>map.zoomOut()],['3D','Vue 3D ou à plat',()=>map.relief()],['Noms','Afficher les pseudos',()=>{P.noms=!P.noms;garde()}]]){const b=document.createElement('button');b.textContent=i;b.ariaLabel=t;b.onclick=f;outils.append(b)}
@@ -229,8 +241,6 @@ setInterval(suivante,12000);
 const montre1=montre;montre=(h,plein)=>{montre1(h,plein);const cache=!h||plein===false,avant=fond.hidden;fond.hidden=cache;if(avant&&!cache)suivante()};
 const toast=document.createElement('div');toast.id='toast';toast.hidden=true;document.body.append(toast);let tt;
 window.alert=t=>{toast.textContent=t;toast.hidden=false;clearTimeout(tt);tt=setTimeout(()=>toast.hidden=true,5000)};
-const config1=config;config=nom=>{config1(nom);$('vue').querySelector('details').insertAdjacentHTML('afterend','<input type="hidden" id="infection" value="0"><button id="inf">Mode infection : non</button>');
- $('inf').onclick=()=>{const v=$('infection').value==='1'?0:1;$('infection').value=v;$('inf').textContent='Mode infection : '+(v?'oui':'non')}};
 let enDanger=false;
 const recevoir1=recevoir;recevoir=j=>{recevoir1(j);if(!sess)return;
  document.body.classList.toggle('danger',!!j.danger);if(j.danger&&!enDanger){alert('Un chasseur est à moins de 100 m !');if(P.vib)navigator.vibrate?.([200,100,200,100,400])}enDanger=!!j.danger;
@@ -239,6 +249,10 @@ const recevoir1=recevoir;recevoir=j=>{recevoir1(j);if(!sess)return;
 const ouvrir1=ouvrir;ouvrir=o=>{ouvrir1(o);if(o!=='chat')return;
  $('txt').parentElement.insertAdjacentHTML('beforebegin','<div class="ligne">'+['Par ici','Chasseur en vue','Besoin d’aide'].map(t=>`<button data-r="${t}">${t}</button>`).join('')+'</div>');
  document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>agir({a:'chat',canal,text:b.dataset.r}))};
+const ouvrir2=ouvrir;ouvrir=o=>{if(o==='pris'){onglet=o;const f=$('feuille');f.hidden=false;
+  f.innerHTML='<h2>Tu es attrapé</h2><p>Ton choix est définitif.</p><button class="go" data-c="chasseur">Devenir chasseur</button><button data-c="spectateur">Devenir spectateur</button><button id="x">Annuler</button>';
+  $('x').onclick=()=>ouvrir('');f.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{ouvrir('');agir({a:'pris',choix:b.dataset.c})});return}
+ ouvrir2(o);if($('pris'))$('pris').onclick=()=>ouvrir('pris');if(o==='chat'&&S.me.caught&&S.status==='run')$('c2').textContent='Spectateurs'};
 if(sess){montre('<h1>Urban<br>Manhunt</h1><button class="go" id="rep">Reprendre la partie '+esc(sess.code)+'</button><button id="non">Abandonner</button>');$('rep').onclick=()=>gps().then(()=>entrer(sess),alert);$('non').onclick=sortir}else accueil();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>
