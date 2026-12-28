@@ -62,10 +62,51 @@ input,details{border-radius:0!important;border:1px solid #00f0ff77!important}
 .pan:not(.plein){border-radius:0!important;border-top:2px solid #fcee0a!important;background:#0b0b14f2}
 #hud,#toast{border-radius:0!important;clip-path:polygon(0 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%);background:#0b0b14ee!important}#toast{border:0!important;box-shadow:inset 0 0 0 2px #fcee0a}
 .nom,.nom.or{border-radius:0!important;border:1px solid var(--cy)!important;text-transform:uppercase;box-shadow:3px 3px 0 #ff2a6d!important}.nom.or{color:#0b0b14;background:#fcee0a!important;text-shadow:none}
+#vue.mini{max-height:40dvh;padding-top:8px}#vue.mini>:not(#mini,label,#lire,.ligne:last-of-type){display:none}
+#mini{padding:8px}
+.petit .pan:not(.plein){padding:8px 10px calc(8px + env(safe-area-inset-bottom));font-size:13px}.petit button,.petit input,.petit select{padding:7px!important;font-size:13px!important;margin-top:4px;margin-bottom:5px}
+.petit #hud{font-size:12px;padding:6px 10px}.petit #hud .gros{font-size:20px!important;margin:0}.petit #outils button{width:36px;height:36px;padding:0!important;font-size:10px!important}.petit h1{font-size:36px}.petit h2{font-size:20px}
 </style></head><body>
 <div id="map"></div><div id="hud" hidden></div><div id="vue" class="pan plein"></div><div id="barre" class="pan" hidden></div><div id="feuille" class="pan" hidden></div>
 <script>
 // Carte 3D : MapLibre derrière les mêmes appels que Leaflet
+function decor(m){
+ const image=(nom,fond,dessin)=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle=fond;x.fillRect(0,0,64,64);dessin(x);m.addImage(nom,x.getImageData(0,0,64,64),{pixelRatio:2})};
+ const semis=(x,coul,w,h,n)=>{x.fillStyle=coul;for(let i=0;i<n;i++)x.fillRect((i*29+7)%62,(i*47+3)%60,w,h)};
+ image('herbe','#7ccf6b',x=>{semis(x,'#4fa843',2,6,22);semis(x,'#c3f29a',2,3,9)});
+ image('bois','#4f9a4a',x=>semis(x,'#2f6f36',9,9,14));
+ image('sable','#f0d99a',x=>semis(x,'#c9a95f',2,2,40));
+ image('eau','#3fa9ee',x=>{x.strokeStyle='#bfe9ff';x.lineWidth=2;for(const y of[16,48]){x.beginPath();x.moveTo(0,y);x.quadraticCurveTo(16,y-8,32,y);x.quadraticCurveTo(48,y+8,64,y);x.stroke()}});
+ image('paves','#d9cbb0',x=>{x.strokeStyle='#a8977a';for(let i=0;i<64;i+=16){x.strokeRect(i,0,16,64);x.strokeRect(0,i,64,16)}});
+ image('sport','#35a56a',x=>{x.fillStyle='#43ba7a';x.fillRect(0,0,32,64);x.fillStyle='#fff';x.fillRect(31,0,2,64)});
+ image('tombes','#9db59a',x=>semis(x,'#5d6b63',4,8,10));
+ image('public','#ecc7a6',x=>semis(x,'#c98f66',6,6,16));
+ const teintes=['#ff6b6b','#ffd23f','#2ec4b6','#8e6cff','#ff8fc7','#ff9f43'];
+ teintes.forEach((t,i)=>image('f'+i,t,x=>{for(let a=0;a<4;a++)for(let b=0;b<4;b++){x.fillStyle=(a*3+b*5+i)%4?'#fff6b0':'#1d2547';x.fillRect(a*16+4,b*16+4,8,9)}}));
+ const zone=(id,couche,classes,motif,h)=>m.addLayer({id,source:'openmaptiles','source-layer':couche,type:h?'fill-extrusion':'fill',filter:['match',['get','class'],classes,true,false],paint:h?{'fill-extrusion-pattern':motif,'fill-extrusion-height':h}:{'fill-pattern':motif}});
+ zone('t-sable','landcover',['sand'],'sable');zone('t-public','landuse',['school','college','university','hospital','library'],'public');zone('t-tombes','landuse',['cemetery'],'tombes');
+ zone('t-places','transportation',['pedestrian','path'],'paves');zone('t-herbe','landcover',['grass'],'herbe',1.5);zone('t-bois','landcover',['wood'],'bois',3);zone('t-sport','landuse',['pitch','playground','stadium'],'sport',2);
+ m.addLayer({id:'t-eau',type:'fill',source:'openmaptiles','source-layer':'water',paint:{'fill-pattern':'eau'}});
+ const n=['%',['to-number',['coalesce',['id'],['get','render_height'],0]],6],haut=['coalesce',['get','render_height'],6],bas=['coalesce',['get','render_min_height'],0],choix=v=>['match',n,0,v[0],1,v[1],2,v[2],3,v[3],4,v[4],v[5]];
+ const bat=(id,paint)=>m.addLayer({id,type:'fill-extrusion',source:'openmaptiles','source-layer':'building',minzoom:13,paint});
+ bat('immeubles',{'fill-extrusion-pattern':choix(teintes.map((_,i)=>'f'+i)),'fill-extrusion-height':haut,'fill-extrusion-base':bas});
+ bat('toits',{'fill-extrusion-color':choix(teintes),'fill-extrusion-height':['+',haut,1],'fill-extrusion-base':haut});
+ m.addSource('arbres',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+ m.addLayer({id:'arbres',type:'fill-extrusion',source:'arbres',paint:{'fill-extrusion-color':['get','c'],'fill-extrusion-base':['get','b'],'fill-extrusion-height':['get','h']}});
+ const rond=(p,r,c,b,h)=>{const k=[];for(let i=0;i<=6;i++)k.push([p[0]+r*Math.cos(i*1.047)/73000,p[1]+r*Math.sin(i*1.047)/111320]);return{type:'Feature',properties:{c,b,h},geometry:{type:'Polygon',coordinates:[k]}}};
+ const dans=(p,r)=>r.reduce((d,a,i)=>{const b=r[(i+r.length-1)%r.length];return (a[1]>p[1])!=(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0]?!d:d},false);
+ function planter(){const f=[],vus=new Set(),v=m.getBounds(),pas=.00022;
+  if(m.getZoom()>=15)for(const z of m.querySourceFeatures('openmaptiles',{sourceLayer:'landcover'})){if(!['grass','wood'].includes(z.properties.class))continue;
+   for(const r of z.geometry.type==='Polygon'?[z.geometry.coordinates[0]]:z.geometry.coordinates.map(c=>c[0])){const X=r.map(p=>p[0]),Y=r.map(p=>p[1]);
+    for(let i=Math.ceil(Math.max(Math.min(...X),v.getWest())/pas);i*pas<Math.min(Math.max(...X),v.getEast())&&f.length<900;i++)for(let j=Math.ceil(Math.max(Math.min(...Y),v.getSouth())/pas);j*pas<Math.min(Math.max(...Y),v.getNorth())&&f.length<900;j++){
+     const h=Math.abs(i*73+j*151)%10,p=[i*pas+(h-5)*1e-5,j*pas+(h%4)*2e-5],k=i+','+j;if(!vus.has(k)&&dans(p,r)){vus.add(k);f.push(rond(p,.6,'#7a4a21',0,4),rond(p,2.5+h/5,h%2?'#2f9e44':'#55c057',4,8+h/2))}}}}
+  m.getSource('arbres').setData({type:'FeatureCollection',features:f})}
+ m.on('moveend',planter);m.once('idle',planter);
+ const nom=['coalesce',['get','name:fr'],['get','name']],texte=(id,couche,filtre,couleur,taille,extra,zoom)=>m.addLayer({id,type:'symbol',source:'openmaptiles','source-layer':couche,minzoom:zoom,filter:filtre,layout:{'text-field':nom,'text-font':['Noto Sans Bold'],'text-size':taille,...extra},paint:{'text-color':couleur,'text-halo-color':'#fff','text-halo-width':2}});
+ image('monument','rgba(0,0,0,0)',x=>{x.fillStyle='#e8a400';x.strokeStyle='#4a3200';x.lineWidth=4;x.beginPath();x.moveTo(32,4);x.lineTo(44,48);x.lineTo(56,60);x.lineTo(8,60);x.lineTo(20,48);x.closePath();x.stroke();x.fill()});
+ texte('n-rues','transportation_name',['match',['get','class'],['motorway','trunk','primary','secondary','tertiary'],true,false],'#3a3050',12,{'symbol-placement':'line'},13);
+ texte('n-lieux','poi',['match',['get','class'],['park','school','college','hospital','library','stadium','railway','town_hall'],true,false],'#1f6b3a',11,{},15);
+ texte('n-monuments','poi',['any',['match',['get','class'],['castle','museum','attraction','monument','place_of_worship'],true,false],['match',['get','subclass'],['monument','memorial','artwork'],true,false]],'#7a4d00',12,{'icon-image':'monument','text-offset':[0,1.6]},14)}
 const L=(()=>{
 let m,pret=false,attente=false,formes=[],marques=[];const ll=p=>[p[1],p[0]],vide=()=>({type:'FeatureCollection',features:[]});
 function flush(){if(attente)return;attente=true;requestAnimationFrame(()=>{attente=false;if(pret)m.getSource('jeu').setData({type:'FeatureCollection',features:formes})})}
@@ -76,7 +117,7 @@ function habille(){
   if(c.type==='background')set('background-color','#f1e6cf');
   if(c.type==='fill'){if(s==='water')set('fill-color','#45b4f5');if(s==='park'||/grass|wood|park/.test(id))set('fill-color','#86d17a')}
   if(c.type==='line'&&s==='transportation'&&!/rail/.test(id))set('line-color',/casing/.test(id)?'#c7ad80':'#fffaf0')}
- m.addLayer({id:'immeubles',type:'fill-extrusion',source:'openmaptiles','source-layer':'building',minzoom:13,paint:{'fill-extrusion-color':['match',['%',['to-number',['coalesce',['id'],['get','render_height'],0]],6],0,'#ff6b6b',1,'#ffd23f',2,'#2ec4b6',3,'#8e6cff',4,'#ff8fc7','#ff9f43'],'fill-extrusion-height':['coalesce',['get','render_height'],6],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':.88}});
+ decor(m);
  m.addSource('jeu',{type:'geojson',data:vide()});
  const de=t=>['==',['get','t'],t];
  m.addLayer({id:'fonds',type:'fill',source:'jeu',filter:de('zone'),paint:{'fill-color':['get','c'],'fill-opacity':.08}});
@@ -108,9 +149,14 @@ try{sess=JSON.parse(localStorage.um||'null')}catch{}
 const map=L.map('map',{zoomControl:false}).setView([48.9,2.48],15);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
 const calque=L.layerGroup().addTo(map);let centre=false;
+let suivi,dernier=0,relance=0,voulu=false,attentes=[];
+function ecoute(){if(suivi!=null)navigator.geolocation.clearWatch(suivi);relance=Date.now();
+ suivi=navigator.geolocation.watchPosition(p=>{dernier=Date.now();pos=[p.coords.latitude,p.coords.longitude];prec=Math.round(p.coords.accuracy);if(!centre){centre=true;map.setView(pos,17)}if(ecran!=='end')dessine();attentes.splice(0).forEach(a=>a[0]())},
+  e=>attentes.splice(0).forEach(a=>a[1](e.code===1?'Autorise la localisation dans les réglages du téléphone':'Position GPS introuvable, vérifie qu’elle est activée')),{enableHighAccuracy:true,maximumAge:0,timeout:12000})}
 function gps(){return new Promise((ok,non)=>{if(!navigator.geolocation||!isSecureContext)return non('La localisation exige une adresse en https');
- navigator.geolocation.watchPosition(p=>{pos=[p.coords.latitude,p.coords.longitude];prec=Math.round(p.coords.accuracy);if(!centre){centre=true;map.setView(pos,17)}if(!S)dessine();ok()},e=>non(e.code===1?'Autorise la localisation dans les réglages du téléphone':'Position GPS introuvable'),{enableHighAccuracy:true,maximumAge:2000,timeout:20000});
- navigator.wakeLock?.request('screen').catch(()=>{})})}
+ voulu=true;attentes.push([ok,non]);ecoute();navigator.wakeLock?.request('screen').catch(()=>{})})}
+setInterval(()=>{if(voulu&&!document.hidden&&Date.now()-Math.max(dernier,relance)>8000){if(S&&dernier&&Date.now()-dernier>20000)alert('Signal GPS perdu, nouvelle tentative');ecoute()}},3000);
+document.addEventListener('visibilitychange',()=>{if(voulu&&!document.hidden){ecoute();navigator.wakeLock?.request('screen').catch(()=>{})}});
 async function api(o){const r=await fetch('/api',{method:'POST',body:JSON.stringify({...sess,...o,after})}),j=await r.json();if(!r.ok)throw j.error;return j}
 async function agir(o){try{const j=await api(o);if(j.status)recevoir(j);if(j.note)alert(NOMS[j.note.split(': ')[1]]?'Joker obtenu : '+NOMS[j.note.split(': ')[1]]:j.note);return j}catch(e){alert(typeof e==='string'?e:'Connexion au serveur impossible')}}
 function montre(html,plein=true){const v=$('vue');v.className='pan'+(plein?' plein':'');v.innerHTML=html;v.hidden=!html}
@@ -129,7 +175,7 @@ function config(nom){ecran='config';balises=[];
 map.on('click',e=>{if(ecran==='config'){balises.push([e.latlng.lat,e.latlng.lng]);dessine()}});
 function entrer(j){sess={code:j.code,token:j.token};try{localStorage.um=JSON.stringify(sess)}catch{}msgs=[];after=0;ecran='';clearInterval(timer);timer=setInterval(sync,2000);sync()}
 function sortir(){sess=null;try{delete localStorage.um}catch{}accueil()}
-async function sync(){if(occupe||!sess)return;occupe=true;try{recevoir(await api({a:'sync',pos}))}catch(e){if(typeof e==='string'){alert(e);sortir()}}occupe=false}
+async function sync(){if(occupe||!sess)return;occupe=true;try{recevoir(await api({a:'sync',pos:Date.now()-dernier<20000?pos:null}))}catch(e){if(typeof e==='string'){alert(e);sortir()}}occupe=false}
 function recevoir(j){if(!sess)return;S=j;const neuf=j.msgs.filter(m=>m.id>after);if(neuf.length){msgs.push(...neuf);after=neuf.at(-1).id}
  const change=ecran!==j.status;ecran=j.status;
  if(j.status==='lobby')lobby();else if(j.status==='run')jeu(neuf);else if(change)bilan();
@@ -183,11 +229,11 @@ function bilan(){clearInterval(timer);ouvrir('');$('hud').hidden=$('barre').hidd
  $('t').oninput=trace;trace();$('fin').onclick=sortir}
 let P={nom:'',noms:true,sombre:false,vib:true,suivre:false,grand:false};
 try{Object.assign(P,JSON.parse(localStorage.umP||'{}'))}catch{}
-function garde(){try{localStorage.umP=JSON.stringify(P)}catch{}for(const[c,v]of[['sombre',P.sombre],['sansnoms',!P.noms],['grand',P.grand]])document.body.classList.toggle(c,v)}
-const OPTS={noms:'Pseudos sur la carte',sombre:'Carte sombre',suivre:'Carte qui me suit',vib:'Vibrations aux alertes',grand:'Gros boutons'};
+function garde(){try{localStorage.umP=JSON.stringify(P)}catch{}for(const[c,v]of[['sombre',P.sombre],['sansnoms',!P.noms],['grand',P.grand],['petit',P.petit]])document.body.classList.toggle(c,v)}
+const OPTS={noms:'Pseudos sur la carte',sombre:'Carte sombre',suivre:'Carte qui me suit',vib:'Vibrations aux alertes',grand:'Gros boutons',petit:'Interface réduite'};
 const reglages=()=>Object.entries(OPTS).map(([k,t])=>`<button class="tuile" data-o="${k}">${t} : ${P[k]?'oui':'non'}</button>`).join('');
 const AIDE='<p><b>Joueurs</b> : profitez de votre avance, fuyez, restez dans la zone. Les zones jaunes donnent des points.</p><p><b>Chasseurs</b> : les positions apparaissent à chaque révélation.</p><p><b>Drops</b> : approchez à moins de 20 m puis touchez « Ramasser ».</p><p><b>Hors zone</b> : ta position est visible en direct.</p><p><b>Alerte</b> : un joueur est prévenu quand un chasseur est à moins de 100 m.</p><p><b>Sonar</b> : toutes les 2 minutes, un chasseur connaît la distance du joueur le plus proche.</p><p><b>Sprint final</b> : sur les 3 dernières minutes, les révélations vont deux fois plus vite.</p><p><b>Attrapé</b> : déclare-le dans le menu, puis choisis de devenir chasseur ou spectateur.</p>';
-function brancheOpts(refaire){document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{P[b.dataset.o]=!P[b.dataset.o];garde();refaire()})}
+function brancheOpts(refaire){document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{P[b.dataset.o]=!P[b.dataset.o];if(P[b.dataset.o]&&b.dataset.o==='petit')P.grand=false;if(P[b.dataset.o]&&b.dataset.o==='grand')P.petit=false;garde();refaire()})}
 const outils=document.createElement('div');outils.id='outils';outils.hidden=true;document.body.append(outils);
 for(const[i,t,f]of[['Moi','Me recentrer',()=>pos&&map.setView(pos,18)],['Zone','Voir toute la zone',()=>{P.suivre=false;const z=S?S.zone:balises;if(z.length)map.fitBounds(z,{padding:[30,30]})}],['+','Zoomer',()=>map.zoomIn()],['−','Dézoomer',()=>map.zoomOut()],['3D','Vue 3D ou à plat',()=>map.relief()],['Noms','Afficher les pseudos',()=>{P.noms=!P.noms;garde()}]]){const b=document.createElement('button');b.textContent=i;b.ariaLabel=t;b.onclick=f;outils.append(b)}
 map.on('dragstart',()=>{P.suivre=false});
@@ -253,6 +299,9 @@ const ouvrir2=ouvrir;ouvrir=o=>{if(o==='pris'){onglet=o;const f=$('feuille');f.h
   f.innerHTML='<h2>Tu es attrapé</h2><p>Ton choix est définitif.</p><button class="go" data-c="chasseur">Devenir chasseur</button><button data-c="spectateur">Devenir spectateur</button><button id="x">Annuler</button>';
   $('x').onclick=()=>ouvrir('');f.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{ouvrir('');agir({a:'pris',choix:b.dataset.c})});return}
  ouvrir2(o);if($('pris'))$('pris').onclick=()=>ouvrir('pris');if(o==='chat'&&S.me.caught&&S.status==='run')$('c2').textContent='Spectateurs'};
+const montre2=montre;montre=(h,plein)=>{montre2(h,plein);const v=$('vue');v.classList.remove('mini');if(!h||plein!==false)return;
+ v.insertAdjacentHTML('afterbegin','<button id="mini">Réduire le panneau</button>');$('mini').onclick=()=>{$('mini').textContent=v.classList.toggle('mini')?'Agrandir':'Réduire le panneau'}};
 if(sess){montre('<h1>Urban<br>Manhunt</h1><button class="go" id="rep">Reprendre la partie '+esc(sess.code)+'</button><button id="non">Abandonner</button>');$('rep').onclick=()=>gps().then(()=>entrer(sess),alert);$('non').onclick=sortir}else accueil();
+gps().then(()=>{if(ecran==='accueil')accueil()},()=>{});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>
