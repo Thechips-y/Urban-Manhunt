@@ -78,6 +78,12 @@ h1,h2,.gros{color:#ffe3a3;text-shadow:0 2px 12px #000!important}#hud{border:0;bo
 button.carte{display:flex;align-items:center;gap:12px;text-align:left;clip-path:none;border-radius:14px!important}.carte em{font-style:normal;width:46px;height:46px;flex:none;display:grid;place-items:center;border-radius:50%;font-size:22px;background:#00b8c4;color:#000}.carte.chasseur em{background:#ff1f4b;color:#fff}.carte span{flex:1;font-size:19px}.carte strong{font-size:11px}.arrive{animation:arrive .5s}@keyframes arrive{from{transform:translateX(-100%);opacity:0}}
 .bulle{width:fit-content;max-width:85%;margin:8px 0;padding:8px 12px;border-radius:16px 16px 16px 4px;background:#211820}.bulle.moi{margin-left:auto;border-radius:16px 16px 4px 16px;background:#5a1225}.bulle small{display:block;opacity:.7}.bulle img{display:block;width:180px;border-radius:10px}.bulle img.grande{width:100%}
 .vocal{display:flex;align-items:center;gap:2px}.vocal button{width:auto;margin:0 8px 0 0;padding:8px 10px}.vocal i{width:3px;background:#ffe3a355;border-radius:2px}.vocal i.lu{background:#ff1f4b}.vocal span{margin-left:8px;font-size:12px}.photo{text-align:center;padding:13px;border:1px solid #ff1f4b88}
+
+body.cfg #map{bottom:280px!important}body.cfg #vue{top:auto;height:280px;max-height:280px;padding:8px 10px;border-radius:0}
+body.cfg.large #map{bottom:65dvh!important}body.cfg.large #vue{height:65dvh;max-height:65dvh}
+body.cfg:not(.large) #plus{display:none}body.cfg #outils{top:8px}body.cfg #outils button{width:40px;height:40px;margin-bottom:4px}
+body.cfg #vue button,body.cfg #vue select{padding:9px;margin-top:4px}#vue .ligne>label{flex:1;min-width:0}
+#panne{position:fixed;inset:0;z-index:4000;background:#000;display:flex;flex-direction:column;justify-content:center;text-align:center;padding:24px}#panne[hidden]{display:none}
 </style></head><body>
 <div id="map"></div><div id="hud" hidden></div><div id="vue" class="pan plein"></div><div id="barre" class="pan" hidden></div><div id="feuille" class="pan" hidden></div>
 <script>
@@ -382,7 +388,7 @@ const dessine4=dessine;dessine=()=>{dessine4();if(ecran!=='run'||!S)return;
  S.pieges.forEach(x=>point(x.p,'#ff1f4b','Ton piège',7))};
 const montrerChoix=()=>{const b=$('feuille').querySelector('[data-c=chasseur]');if(b)b.hidden=S.cfg.mode!=='infection'};
  const ouvrir5=ouvrir;ouvrir=o=>{ouvrir5(o);if(o==='pris')montrerChoix()};
-const VERSION=9;
+const VERSION=10;
 const accueil9=accueil;accueil=()=>{accueil9();$('vue').insertAdjacentHTML('beforeend','<button id="perm">Autorisations</button><small>Version '+VERSION+'</small>');$('perm').onclick=permissions};
 function permissions(){const f=$('feuille'),ios=/iPhone|iPad/.test(navigator.userAgent);f.hidden=false;onglet='perm';
  f.innerHTML=`<h2>Autorisations</h2><button id="p1">Localisation</button><button id="p2">Microphone</button><p><b>Si c’est bloqué</b>, un site ne peut pas ouvrir les réglages à ta place :</p><p>${ios?'Réglages, Confidentialité et sécurité, Service de localisation, Safari : « Lorsque l’app est active », avec la position exacte. Puis recharge la page.':'Touche l’icône à gauche de l’adresse, puis Autorisations : autorise Position et Micro. Vérifie aussi la localisation du téléphone.'}</p><button id="x">Fermer</button>`;
@@ -400,6 +406,28 @@ function photo(fichier){const i=new Image(),c=canal;i.onload=()=>{const k=Math.m
 const ouvrir9=ouvrir;ouvrir=o=>{ouvrir9(o);if(o!=='chat')return;$('voc').insertAdjacentHTML('afterend','<label class="photo">Envoyer une photo<input type="file" accept="image/*" hidden id="img"></label>');$('img').onchange=e=>e.target.files[0]&&photo(e.target.files[0])};
 const vus=new Set(),lobby9=lobby;lobby=()=>{lobby9();document.querySelectorAll('button[data-p]:not(.carte)').forEach(b=>{const p=S.players.find(x=>x.id===b.dataset.p);b.classList.add('carte',p.role);if(!vus.has(p.id)){vus.add(p.id);b.classList.add('arrive')}
  b.innerHTML=`<em>${esc(p.nom[0].toUpperCase())}</em><span>${esc(p.nom)}</span><strong>${S.cfg.equipes?'Équipe tirée au lancement':p.role==='joueur'?'PROIE':'CHASSEUR'}</strong>`})};
+delete MODES.classique;
+MODES.infection=['Infection','Chacun commence avec un joker de chaque, les drops les rechargent. Attrapé, tu choisis : devenir chasseur ou t’arrêter.'];
+MODES.imposteur[0]='Among Us';MODES.pouvoirs[0]='Powers Up';
+NOMS.missile='Missile : fait planter le jeu adverse';
+const montre10=montre;montre=(h,plein)=>{montre10(h,plein);const c=ecran==='config'&&!!h;document.body.classList.toggle('cfg',c);if(!c)document.body.classList.remove('large')};
+const config10=config;config=nom=>{config10(nom);const v=$('vue');$('mini')?.remove();
+ const ligne=$('ok').parentElement,m=$('mode').parentElement,f=$('equipes').parentElement,plus=document.createElement('div'),duo=document.createElement('div'),b=document.createElement('button');
+ plus.id='plus';duo.className='ligne';duo.append(m,f);plus.append(...v.children);b.textContent='Agrandir les réglages';v.append(b,ligne,duo,plus);
+ b.onclick=()=>b.textContent=document.body.classList.toggle('large')?'Réduire les réglages':'Agrandir les réglages';
+ const maj=()=>$('unique').parentElement.hidden=$('mode').value!=='pouvoirs';$('mode').onchange=maj;maj();setTimeout(maj)};
+const ouvrir10=ouvrir;ouvrir=o=>{ouvrir10(o);const f=$('feuille');
+ if(o==='pris'&&S.cfg.equipes){const b=f.querySelector('[data-c=chasseur]');if(b)b.hidden=true}
+ if(o==='jokers')f.querySelectorAll('[data-j=missile]').forEach(b=>b.onclick=cibler)};
+function cibler(){const f=$('feuille'),autres=S.players.filter(p=>p.id!==S.me.id);
+ const camps=S.cfg.equipes?[...new Set(autres.map(p=>p.eq))].filter(e=>e&&e!==S.me.eq).map(e=>[{eq:e},'Équipe '+e]):[[{camp:S.me.role==='joueur'?'chasseur':'joueur'},S.me.role==='joueur'?'Tous les chasseurs':'Toutes les proies']];
+ const l=[...camps,...autres.map(p=>[{pid:p.id},p.nom])];
+ f.innerHTML='<h2>Cible du missile</h2>'+l.map((c,i)=>`<button data-i="${i}">${esc(c[1])}</button>`).join('')+'<button id="x">Annuler</button>';
+ $('x').onclick=()=>ouvrir('');f.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{ouvrir('');agir({a:'joker',j:'missile',...l[b.dataset.i][0]})})}
+const panne=document.createElement('div');panne.id='panne';panne.hidden=true;panne.innerHTML='<h1>Signal perdu</h1><p>Un missile a fait planter ton jeu.</p><button class="go" id="reco"></button>';document.body.append(panne);
+$('reco').onclick=()=>agir({a:'reconnecter'});
+const recevoir10=recevoir;recevoir=j=>{recevoir10(j);if(!sess)return;const x=j.me.hs,ko=x!==null&&j.status==='run';
+ if(ko&&panne.hidden){window.speechSynthesis?.cancel();navigator.vibrate?.(800)}panne.hidden=!ko;if(ko){$('reco').disabled=x>0;$('reco').textContent=x?'Reconnexion possible dans '+x+' s':'Se reconnecter'}};
 if(sess){montre('<h1>Urban<br>Manhunt</h1><button class="go" id="rep">Reprendre la partie '+esc(sess.code)+'</button><button id="non">Abandonner</button>');$('rep').onclick=()=>gps().then(()=>entrer(sess),alert);$('non').onclick=sortir}else accueil();
 gps().then(()=>{if(ecran==='accueil')accueil()},()=>{});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
