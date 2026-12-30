@@ -29,11 +29,6 @@ button{font-weight:700;cursor:pointer}button:disabled{opacity:.45}.go{background
 .sombre .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9)}.sansnoms .leaflet-tooltip{display:none}.grand button{padding:19px;font-size:19px}.grand #outils button{width:58px;height:58px;padding:0}
 
 #fond{position:fixed;inset:0;z-index:999;overflow:hidden;background:#14213d}
-#fond i{position:absolute;inset:-4%;background:center/cover;opacity:0;transition:opacity 2s;filter:blur(1px)}
-#fond i.vu{opacity:1;animation:pano 22s linear both}
-@keyframes pano{from{transform:scale(1.08);background-position:20% 50%}to{transform:scale(1.18);background-position:80% 50%}}
-#fond:after{content:"";position:absolute;inset:0;background:linear-gradient(#0004,#0000 45%,#0007)}
-#lieu{position:absolute;z-index:1;right:10px;top:calc(10px + env(safe-area-inset-top));font-size:12px;color:#fff;text-shadow:0 1px 3px #000}
 .pan.plein[data-f]{background:transparent;text-shadow:0 2px 6px #000a}
 .plein input,.plein button:not(.go),.plein details{background:#0b1228b3}
 #outils button{font-size:12px}
@@ -84,6 +79,14 @@ body.cfg.large #map{bottom:65dvh!important}body.cfg.large #vue{height:65dvh;max-
 body.cfg:not(.large) #plus{display:none}body.cfg #outils{top:8px}body.cfg #outils button{width:40px;height:40px;margin-bottom:4px}
 body.cfg #vue button,body.cfg #vue select{padding:9px;margin-top:4px}#vue .ligne>label{flex:1;min-width:0}
 #panne{position:fixed;inset:0;z-index:4000;background:#000;display:flex;flex-direction:column;justify-content:center;text-align:center;padding:24px}#panne[hidden]{display:none}
+
+#fond{background:#050406}#fond:after,#lieu{display:none}#fond svg{position:absolute;fill:none;stroke:currentColor;stroke-width:2.5;opacity:0;animation:forme 8s ease-in-out infinite}
+@keyframes forme{0%,100%{opacity:0;transform:scale(.6) rotate(0)}50%{opacity:.45;transform:scale(1.1) rotate(25deg)}}
+#dehors{position:fixed;z-index:1600;left:12px;right:12px;top:32%;background:#ff1f4bee;color:#fff;text-align:center;padding:16px;font-weight:700;pointer-events:none}#dehors b{display:block;font-size:56px}#dehors[hidden]{display:none}
+#piste b{flex:none;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#piste b:not([class]){color:#ffe3a3;font-size:26px}
+
+#nav{position:sticky;bottom:0;display:flex;gap:4px;margin-top:16px}#nav button{padding:12px 0;font-size:11px;letter-spacing:0}
+#attente{position:fixed;inset:0;z-index:999;background:#08070a;display:flex;flex-direction:column;justify-content:center;text-align:center;padding:24px}#attente b{font-size:88px;color:#ffe3a3}#attente p{color:#ff1f4b;font-weight:700}#attente[hidden]{display:none}
 </style></head><body>
 <div id="map"></div><div id="hud" hidden></div><div id="vue" class="pan plein"></div><div id="barre" class="pan" hidden></div><div id="feuille" class="pan" hidden></div>
 <script>
@@ -156,7 +159,7 @@ return{
    on:(e,f)=>m.on(e,x=>f({latlng:x.lngLat})),relief:()=>m.easeTo({pitch:m.getPitch()>10?0:55})};return api},
  tileLayer:()=>({addTo(){}}),
  layerGroup:()=>({addTo(){return this},clearLayers(){marques.forEach(x=>x.remove());marques=[];formes=[];flush()}}),
- circleMarker(p,o){return{bindTooltip(t){this.txt=t;return this},addTo(){const e=document.createElement('div');e.className='pion';e.style.setProperty('--c',o.fillColor||o.color);if(this.txt){const n=document.createElement('span');n.className='nom';n.innerHTML=this.txt;e.append(n)}marques.push(new maplibregl.Marker({element:e}).setLngLat(ll(p)).addTo(m));return this}}},
+ circleMarker(p,o){return{bindTooltip(t){this.txt=t;return this},addTo(){const e=document.createElement('div');e.className='pion';e.style.borderColor=o.color;e.style.setProperty('--c',o.fillColor||o.color);if(this.txt){const n=document.createElement('span');n.className='nom';n.innerHTML=this.txt;e.append(n)}marques.push(new maplibregl.Marker({element:e}).setLngLat(ll(p)).addTo(m));return this}}},
  polygon(z,o){const r=z.map(ll);r.forEach((a,i)=>{const b=r[(i+1)%r.length],dx=b[0]-a[0],dy=b[1]-a[1],n=Math.hypot(dx,dy)||1,x=-dy/n*2e-5,y=dx/n*2e-5;forme('mur',{type:'Polygon',coordinates:[[a,b,[b[0]+x,b[1]+y],[a[0]+x,a[1]+y],a]]}).addTo()});return forme('zone',{type:'Polygon',coordinates:[[...r,r[0]]]},o.color)},
  polyline:(z,o)=>forme('trace',{type:'LineString',coordinates:z.map(ll)},o.color),
  circle(p,o){const r=[];for(let i=0;i<=40;i++){const a=i/40*2*Math.PI;r.push([p[1]+o.radius*Math.sin(a)/(111320*Math.cos(p[0]*Math.PI/180)),p[0]+o.radius*Math.cos(a)/111320])}
@@ -193,11 +196,11 @@ function config(nom){ecran='config';balises=[];
  const champ=(id,t,v)=>`<label>${t}<input type="number" inputmode="numeric" id="${id}" value="${v}"></label>`;
  montre(`<h2>Ta partie</h2><p>Touche la carte pour poser au moins 3 balises.</p><details><summary>Réglages du temps</summary>${champ('duree','Durée de la chasse (min)',60)}${champ('avance','Avance des joueurs (s)',300)}${champ('revJ','Révélation des joueurs toutes les (s)',120)}${champ('revC','Révélation des chasseurs toutes les (s)',360)}${champ('drop','Un drop toutes les (s)',90)}</details><div class="ligne"><button id="eff">Retirer une balise</button><button id="ok" class="go" disabled>Générer le code</button></div>`,false);
  $('eff').onclick=()=>{balises.pop();dessine()};
- $('ok').onclick=async()=>{const cfg={};for(const k of['duree','avance','revJ','revC','drop','mode','unique','equipes'])cfg[k]=$(k).value;sess=null;const j=await agir({a:'create',nom,cfg,zone:balises});if(j)entrer(j)};dessine()}
+ $('ok').onclick=async()=>{const cfg={};for(const k of['duree','avance','revJ','revC','drop','mode','unique','equipes','sortie'])cfg[k]=$(k).value;sess=null;const j=await agir({a:'create',nom,cfg,zone:balises});if(j)entrer(j)};dessine()}
 map.on('click',e=>{if(ecran==='config'){balises.push([e.latlng.lat,e.latlng.lng]);dessine()}});
 function entrer(j){sess={code:j.code,token:j.token};try{localStorage.um=JSON.stringify(sess)}catch{}msgs=[];after=0;ecran='';clearInterval(timer);timer=setInterval(sync,2000);sync()}
 function sortir(){sess=null;try{delete localStorage.um}catch{}accueil()}
-async function sync(){if(occupe||!sess)return;occupe=true;try{recevoir(await api({a:'sync',pos:Date.now()-dernier<20000?pos:null}))}catch(e){if(typeof e==='string'){alert(e);sortir()}}occupe=false}
+async function sync(){if(occupe||!sess)return;occupe=true;try{recevoir(await api({a:'sync',skin:profil.couleur,pos:Date.now()-dernier<20000?pos:null}))}catch(e){if(typeof e==='string'){alert(e);sortir()}}occupe=false}
 function recevoir(j){if(!sess)return;S=j;const neuf=j.msgs.filter(m=>m.id>after);if(neuf.length){msgs.push(...neuf);after=neuf.at(-1).id}
  const change=ecran!==j.status;ecran=j.status;
  if(j.status==='lobby')lobby();else if(j.status==='run')jeu(neuf);else if(change)bilan();
@@ -236,13 +239,13 @@ async function vocal(){if(rec){rec.stop();return}
   r.start();$('voc').textContent='Arrêter et envoyer';setTimeout(()=>r.state==='recording'&&r.stop(),30000)}
  catch{alert('Accepte l’accès au micro pour envoyer des vocaux')}}
 const couleur=r=>r==='joueur'?'#00b8c4':'#ff2a6d';
-function point(p,c,nom,r=9){return L.circleMarker(p,{radius:r,color:'#fff',weight:3,fillColor:c,fillOpacity:1,interactive:false}).bindTooltip(esc(nom),{permanent:true,direction:'top',offset:[0,-8]}).addTo(calque)}
+function point(p,c,nom,r=9,bord='#fff'){return L.circleMarker(p,{radius:r,color:bord,weight:3,fillColor:c,fillOpacity:1,interactive:false}).bindTooltip(esc(nom),{permanent:true,direction:'top',offset:[0,-8]}).addTo(calque)}
 function dessine(){calque.clearLayers();const z=S?S.zone:balises;
  if(z.length)L.polygon(z,{color:'#ff1616',weight:4,fillOpacity:.06,interactive:false}).addTo(calque);
  if(ecran==='config'){z.forEach(p=>L.circleMarker(p,{radius:6,color:'#ff1616',interactive:false}).addTo(calque));if($('ok'))$('ok').disabled=z.length<3}
- if(S){S.zones.forEach(z=>L.circle(z.p,{dash:1,radius:z.r,color:z.c,fillColor:z.c,fillOpacity:.4,interactive:false}).bindTooltip('Points '+mmss(z.reste),{permanent:true,direction:'center'}).addTo(calque));
+ if(S){S.zones.forEach(z=>L.circle(z.p,{dash:1,radius:z.r,color:z.c,fillColor:z.c,fillOpacity:.4,interactive:false}).bindTooltip((z.nom||'Points')+' '+mmss(z.reste),{permanent:true,direction:'center'}).addTo(calque));
   S.drops.forEach(d=>point(d.p,'#ffc531','Drop',11));
-  S.players.forEach(p=>p.pos&&p.id!==S.me.id&&point(p.pos,couleur(p.role),p.nom+(p.out?' (hors zone)':p.live?'':' (révélé)')))}
+  S.players.forEach(p=>p.pos&&p.id!==S.me.id&&point(p.pos,couleur(p.role),p.nom+(p.out?' (hors zone)':p.live?'':' (révélé)'),9,p.skin))}
  if(pos)point(pos,S?couleur(S.me.role):'#14213d','Toi')}
 function bilan(){clearInterval(timer);ouvrir('');$('hud').hidden=$('barre').hidden=true;const e=S.end,TEINTES=['#00b8c4','#ff2a6d','#6a3df0','#e07b00','#0a66ff','#7a4a21'];
  montre(`<h2>${esc(e.motif)}</h2><p>Temps total : ${mmss(e.total)}</p>${e.rang.map((p,i)=>`<p style="border-left:8px solid ${TEINTES[i%6]};padding-left:10px;margin:8px 0"><b>${i+1}. ${esc(p.nom)}</b> : ${p.score} pts<br><small>${p.role}, ${p.d} m${p.role==='joueur'?`, survie ${mmss(p.vie)}, ${p.zone} pts de zone`:''}</small></p>`).join('')}<label>Revoir la partie<input type="range" id="t" min="0" max="${e.total}" value="${e.total}"></label><button id="fin" class="go">Nouvelle partie</button>`,false);
@@ -254,7 +257,7 @@ try{Object.assign(P,JSON.parse(localStorage.umP||'{}'))}catch{}
 function garde(){try{localStorage.umP=JSON.stringify(P)}catch{}for(const[c,v]of[['sombre',P.sombre],['sansnoms',!P.noms],['grand',P.grand],['petit',P.petit]])document.body.classList.toggle(c,v)}
 const OPTS={noms:'Pseudos sur la carte',sombre:'Carte sombre',suivre:'Carte qui me suit',vib:'Vibrations aux alertes',grand:'Gros boutons',voix:'Voix du commentateur',petit:'Interface réduite'};
 const reglages=()=>Object.entries(OPTS).map(([k,t])=>`<button class="tuile" data-o="${k}">${t} : ${P[k]?'oui':'non'}</button>`).join('');
-const AIDE='<p><b>Joueurs</b> : profitez de votre avance, fuyez, restez dans la zone. Les zones jaunes donnent des points.</p><p><b>Chasseurs</b> : les positions apparaissent à chaque révélation.</p><p><b>Drops</b> : approchez à moins de 20 m puis touchez « Ramasser ».</p><p><b>Hors zone</b> : ta position est visible en direct.</p><p><b>Alerte</b> : un joueur est prévenu quand un chasseur est à moins de 100 m.</p><p><b>Sonar</b> : toutes les 2 minutes, un chasseur connaît la distance du joueur le plus proche.</p><p><b>Sprint final</b> : sur les 3 dernières minutes, les révélations vont deux fois plus vite.</p><p><b>Attrapé</b> : déclare-le dans le menu, puis choisis de devenir chasseur ou spectateur.</p>';
+const AIDE='<p><b>Joueurs</b> : profitez de votre avance, fuyez, restez dans la zone. Les zones jaunes donnent des points.</p><p><b>Chasseurs</b> : les positions apparaissent à chaque révélation.</p><p><b>Drops</b> : approchez à moins de 20 m puis touchez « Ramasser ».</p><p><b>Hors zone</b> : une proie a un temps limité pour revenir (et reste visible), sinon elle est éliminée.</p><p><b>Alerte</b> : un joueur est prévenu quand un chasseur est à moins de 100 m.</p><p><b>Sonar</b> : toutes les 2 minutes, un chasseur connaît la distance du joueur le plus proche.</p><p><b>Sprint final</b> : sur les 3 dernières minutes, les révélations vont deux fois plus vite.</p><p><b>Attrapé</b> : déclare-le dans le menu, puis choisis de devenir chasseur ou spectateur.</p>';
 function brancheOpts(refaire){document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{P[b.dataset.o]=!P[b.dataset.o];if(P[b.dataset.o]&&b.dataset.o==='petit')P.grand=false;if(P[b.dataset.o]&&b.dataset.o==='grand')P.petit=false;garde();refaire()})}
 const outils=document.createElement('div');outils.id='outils';outils.hidden=true;document.body.append(outils);
 for(const[i,t,f]of[['Moi','Me recentrer',()=>pos&&map.setView(pos,18)],['Zone','Voir toute la zone',()=>{P.suivre=false;const z=S?S.zone:balises;if(z.length)map.fitBounds(z,{padding:[30,30]})}],['+','Zoomer',()=>map.zoomIn()],['−','Dézoomer',()=>map.zoomOut()],['3D','Vue 3D ou à plat',()=>map.relief()],['Noms','Afficher les pseudos',()=>{P.noms=!P.noms;garde()}]]){const b=document.createElement('button');b.textContent=i;b.ariaLabel=t;b.onclick=f;outils.append(b)}
@@ -298,15 +301,7 @@ const bilan0=bilan;bilan=()=>{bilan0();outils.hidden=false;$('fin').insertAdjace
 garde();
 const fond=document.createElement('div');fond.id='fond';fond.hidden=true;fond.innerHTML='<i></i><i></i><a id="lieu" target="_blank" rel="noopener"></a>';document.body.append(fond);
 const LIEUX={'Chidorigafuchi':'Tokyo, cerisiers','Shinjuku':'Shinjuku de nuit','Mount Fuji':'Mont Fuji','Lofoten':'Îles Lofoten','Plitvice Lakes National Park':'Lacs de Plitvice','Zhangjiajie National Forest Park':'Zhangjiajie','Salar de Uyuni':'Salar d’Uyuni','Santorini':'Santorin','Moraine Lake':'Lac Moraine','Milford Sound':'Milford Sound','Antelope Canyon':'Antelope Canyon','Cappadocia':'Cappadoce'};
-let vues=[],nv=0;
-function suivante(){if(!vues.length||fond.hidden||document.hidden)return;const v=vues[nv%vues.length],img=new Image();
- img.onload=()=>{const c=fond.querySelectorAll('i'),e=c[nv%2];e.style.backgroundImage=`url("${v.url}")`;c[(nv+1)%2].classList.remove('vu');e.classList.add('vu');$('lieu').textContent=LIEUX[v.titre]+' · photo Wikipédia';$('lieu').href='https://en.wikipedia.org/wiki/'+encodeURIComponent(v.titre);nv++};
- img.onerror=()=>{vues.splice(nv%vues.length,1)};img.src=v.url}
-fetch('https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageimages&piprop=thumbnail&pithumbsize=1280&pilimit=50&titles='+encodeURIComponent(Object.keys(LIEUX).join('|'))).then(r=>r.json()).then(j=>{
- const q=j.query,nom=t=>(q.redirects||[]).find(r=>r.to===t)?.from||t;
- vues=Object.values(q.pages).filter(p=>p.thumbnail).map(p=>({titre:nom(p.title),url:p.thumbnail.source})).sort(()=>Math.random()-.5);suivante()}).catch(()=>{});
-setInterval(suivante,12000);
-const montre1=montre;montre=(h,plein)=>{montre1(h,plein);const cache=!h||plein===false,avant=fond.hidden;fond.hidden=cache;if(avant&&!cache)suivante()};
+const montre1=montre;montre=(h,plein)=>{montre1(h,plein);const cache=!h||plein===false,avant=fond.hidden;fond.hidden=cache;};
 const toast=document.createElement('div');toast.id='toast';toast.hidden=true;document.body.append(toast);let tt;
 window.alert=t=>{toast.textContent=t;toast.hidden=false;clearTimeout(tt);tt=setTimeout(()=>toast.hidden=true,5000)};
 let enDanger=false;
@@ -337,7 +332,7 @@ map.on('click',e=>{if(ecran==='config'&&forme){centreForme=[e.latlng.lat,e.latln
 function modifier(){const{cfg,zone}=S;edition=true;S=null;config('');balises.push(...zone);
  for(const k in cfg)if($(k))$(k).value=cfg[k];
  const retour=()=>{edition=false;ecran='';sync()};$('ret').onclick=retour;$('ok').textContent='Enregistrer';
- $('ok').onclick=async()=>{const c={};for(const k of['duree','avance','revJ','revC','drop','mode','unique','equipes'])c[k]=$(k).value;const z=[...balises];edition=false;if(!await agir({a:'modifie',cfg:c,zone:z}))edition=true;else map.fitBounds(z)};dessine()}
+ $('ok').onclick=async()=>{const c={};for(const k of['duree','avance','revJ','revC','drop','mode','unique','equipes','sortie'])c[k]=$(k).value;const z=[...balises];edition=false;if(!await agir({a:'modifie',cfg:c,zone:z}))edition=true;else map.fitBounds(z)};dessine()}
 const lobby3=lobby;lobby=()=>{lobby3();if(!S.host||$('modif'))return;$('go').insertAdjacentHTML('beforebegin','<button id="modif">Modifier réglages et balises</button>');$('modif').onclick=modifier};
 // Commentateur
 if(P.voix===undefined)P.voix=true;
@@ -351,7 +346,7 @@ function commenter(j){if(pos){if(avant0&&map.distance(avant0,pos)>6){cap=Math.at
  if(a?.status!=='run'){parler(j.me.role==='joueur'?'La partie commence. Fuyez !':'La partie commence. Patientez avant de traquer.');return}
  for(const m of j.msgs)if(m.canal==='info'&&!/drop|zone à points/.test(m.text))parler(m.text);
  if(a.avance&&!j.avance)parler('Les chasseurs sont lâchés.');
- for(const z of j.zones)if(!a.zones.some(y=>y.c===z.c&&y.p[0]===z.p[0]))parler('Une zone de points est apparue '+ou(z.p));
+ for(const z of j.zones)if(!a.zones.some(y=>y.c===z.c&&y.p[0]===z.p[0]))parler('La zone '+(z.nom||'de points')+' est apparue '+ou(z.p));
  for(const d of j.drops)if(!a.drops.some(y=>y.id===d.id))parler('Un drop est tombé '+ou(d.p));
  if(j.danger&&!a.danger)parler('Attention, un chasseur est à moins de 100 mètres.');
  const q=j.me.quete;if(q&&j.me.annonce!==a.me.annonce)parler(q.titre+(q.cible?', '+ou(q.cible):'')+`. ${q.reste} secondes.`);
@@ -388,7 +383,7 @@ const dessine4=dessine;dessine=()=>{dessine4();if(ecran!=='run'||!S)return;
  S.pieges.forEach(x=>point(x.p,'#ff1f4b','Ton piège',7))};
 const montrerChoix=()=>{const b=$('feuille').querySelector('[data-c=chasseur]');if(b)b.hidden=S.cfg.mode!=='infection'};
  const ouvrir5=ouvrir;ouvrir=o=>{ouvrir5(o);if(o==='pris')montrerChoix()};
-const VERSION=10;
+const VERSION=12;
 const accueil9=accueil;accueil=()=>{accueil9();$('vue').insertAdjacentHTML('beforeend','<button id="perm">Autorisations</button><small>Version '+VERSION+'</small>');$('perm').onclick=permissions};
 function permissions(){const f=$('feuille'),ios=/iPhone|iPad/.test(navigator.userAgent);f.hidden=false;onglet='perm';
  f.innerHTML=`<h2>Autorisations</h2><button id="p1">Localisation</button><button id="p2">Microphone</button><p><b>Si c’est bloqué</b>, un site ne peut pas ouvrir les réglages à ta place :</p><p>${ios?'Réglages, Confidentialité et sécurité, Service de localisation, Safari : « Lorsque l’app est active », avec la position exacte. Puis recharge la page.':'Touche l’icône à gauche de l’adresse, puis Autorisations : autorise Position et Micro. Vérifie aussi la localisation du téléphone.'}</p><button id="x">Fermer</button>`;
@@ -405,7 +400,7 @@ ajoute=l=>{const f=$('fil');if(!f)return;for(const m of l){if(m.canal==='info'||
 function photo(fichier){const i=new Image(),c=canal;i.onload=()=>{const k=Math.min(1,900/Math.max(i.width,i.height)),t=document.createElement('canvas');t.width=i.width*k;t.height=i.height*k;t.getContext('2d').drawImage(i,0,0,t.width,t.height);URL.revokeObjectURL(i.src);agir({a:'chat',canal:c,img:t.toDataURL('image/jpeg',.65)})};i.src=URL.createObjectURL(fichier)}
 const ouvrir9=ouvrir;ouvrir=o=>{ouvrir9(o);if(o!=='chat')return;$('voc').insertAdjacentHTML('afterend','<label class="photo">Envoyer une photo<input type="file" accept="image/*" hidden id="img"></label>');$('img').onchange=e=>e.target.files[0]&&photo(e.target.files[0])};
 const vus=new Set(),lobby9=lobby;lobby=()=>{lobby9();document.querySelectorAll('button[data-p]:not(.carte)').forEach(b=>{const p=S.players.find(x=>x.id===b.dataset.p);b.classList.add('carte',p.role);if(!vus.has(p.id)){vus.add(p.id);b.classList.add('arrive')}
- b.innerHTML=`<em>${esc(p.nom[0].toUpperCase())}</em><span>${esc(p.nom)}</span><strong>${S.cfg.equipes?'Équipe tirée au lancement':p.role==='joueur'?'PROIE':'CHASSEUR'}</strong>`})};
+ b.innerHTML=`<em>${esc(p.nom[0].toUpperCase())}</em><span>${esc(p.nom)}</span><strong>${S.cfg.equipes===1?'Chacun pour soi':p.role==='joueur'?'PROIE':'CHASSEUR'}</strong>`})};
 delete MODES.classique;
 MODES.infection=['Infection','Chacun commence avec un joker de chaque, les drops les rechargent. Attrapé, tu choisis : devenir chasseur ou t’arrêter.'];
 MODES.imposteur[0]='Among Us';MODES.pouvoirs[0]='Powers Up';
@@ -417,7 +412,7 @@ const config10=config;config=nom=>{config10(nom);const v=$('vue');$('mini')?.rem
  b.onclick=()=>b.textContent=document.body.classList.toggle('large')?'Réduire les réglages':'Agrandir les réglages';
  const maj=()=>$('unique').parentElement.hidden=$('mode').value!=='pouvoirs';$('mode').onchange=maj;maj();setTimeout(maj)};
 const ouvrir10=ouvrir;ouvrir=o=>{ouvrir10(o);const f=$('feuille');
- if(o==='pris'&&S.cfg.equipes){const b=f.querySelector('[data-c=chasseur]');if(b)b.hidden=true}
+ if(o==='pris'&&S.cfg.equipes===1){const b=f.querySelector('[data-c=chasseur]');if(b)b.hidden=true}
  if(o==='jokers')f.querySelectorAll('[data-j=missile]').forEach(b=>b.onclick=cibler)};
 function cibler(){const f=$('feuille'),autres=S.players.filter(p=>p.id!==S.me.id);
  const camps=S.cfg.equipes?[...new Set(autres.map(p=>p.eq))].filter(e=>e&&e!==S.me.eq).map(e=>[{eq:e},'Équipe '+e]):[[{camp:S.me.role==='joueur'?'chasseur':'joueur'},S.me.role==='joueur'?'Tous les chasseurs':'Toutes les proies']];
@@ -428,6 +423,58 @@ const panne=document.createElement('div');panne.id='panne';panne.hidden=true;pan
 $('reco').onclick=()=>agir({a:'reconnecter'});
 const recevoir10=recevoir;recevoir=j=>{recevoir10(j);if(!sess)return;const x=j.me.hs,ko=x!==null&&j.status==='run';
  if(ko&&panne.hidden){window.speechSynthesis?.cancel();navigator.vibrate?.(800)}panne.hidden=!ko;if(ko){$('reco').disabled=x>0;$('reco').textContent=x?'Reconnexion possible dans '+x+' s':'Se reconnecter'}};
+fond.innerHTML=Array.from({length:18},(_,i)=>{const f=['<path d="M50 8 94 88H6Z"/>','<rect x="14" y="14" width="72" height="72"/>','<path d="M50 4 96 50 50 96 4 50Z"/>','<circle cx="50" cy="50" r="42"/>'][i%4],t=30+i*37%70;
+ return`<svg viewBox="0 0 100 100" style="left:${(i*41+7)%92}%;top:${(i*29+3)%92}%;width:${t}px;animation-delay:-${i*1.3}s;animation-duration:${6+i%5}s;color:${i%3?'#ffe3a3':'#ff8aa0'}">${f}</svg>`}).join('');
+const config11=config;config=nom=>{config11(nom);$('vue').querySelector('details').insertAdjacentHTML('beforeend','<label>Temps permis hors zone, proies (s)<input type="number" id="sortie" value="60"></label>')};
+const roleRoue=roulette;roulette=role=>{if(S.cfg.mode==='imposteur')return roleRoue(role);
+ const nom=p=>p.nom.split(' · ')[0],groupes=S.cfg.equipes>1?[...new Set(S.players.map(p=>p.eq))].map(e=>S.players.filter(p=>p.eq===e)):S.players.map(p=>[p]);
+ const libelle=g=>g.map(nom).join(' & '),elus=S.players.filter(p=>p.role==='chasseur'),gagnant=libelle(elus);
+ const l=Array.from({length:40},(_,i)=>i===34?libelle(elus.slice(0,3)):libelle(groupes[i%groupes.length]));
+ const d=document.createElement('div');d.id='roue';d.innerHTML=`<h2 id="res">Qui va chasser ?</h2><div id="piste"><div>${l.map(x=>`<b>${esc(x)}</b>`).join('')}</div></div>`;document.body.append(d);
+ const b=d.querySelector('#piste>div'),t0=performance.now();let n=0;
+ (function pas(t){const x=Math.min(1,Math.max(0,(t-t0)/5000)),v=34*(1-(1-x)**4);b.style.transform=`translateX(${-(v*220+110)}px)`;if(Math.round(v)!==n){n=Math.round(v);clic()}
+  if(x<1)return requestAnimationFrame(pas);d.querySelector('#res').textContent=(elus.length>1?'Chasseurs : ':'Chasseur : ')+gagnant;setTimeout(()=>d.remove(),3000)})(t0)};
+const dehors=document.createElement('div');dehors.id='dehors';dehors.hidden=true;document.body.append(dehors);
+const recevoir11=recevoir;recevoir=j=>{recevoir11(j);if(!sess)return;const x=j.status==='run'?j.me.sortie:null;
+ if(x!==null&&dehors.hidden){parler('Vous êtes hors de la zone. Revenez avant l’élimination.');navigator.vibrate?.([400,100,400])}
+ dehors.hidden=x===null;if(x!==null)dehors.innerHTML=`Reviens dans la zone<b>${mmss(x)}</b>`;
+ if($('tir'))$('tir').hidden=j.cfg.mode==='imposteur'||j.cfg.equipes===1};
+// Profil, boutique, succès, amis, replays
+let profil={pieces:0,couleur:'#ffffff',acquis:['#ffffff'],succes:[],amis:{},parties:0,distance:0,vu:''},relecture=false;
+try{Object.assign(profil,JSON.parse(localStorage.umProfil||'{}'))}catch{}
+const sauve=()=>{try{localStorage.umProfil=JSON.stringify(profil)}catch{alert('Mémoire du téléphone pleine')}};
+const replays=()=>{try{return JSON.parse(localStorage.umR||'[]')}catch{return[]}};
+const SUCCES={debut:['Premier pas','Termine une partie'],survie:['Survivant','Reste libre jusqu’à la fin'],marathon:['Marathonien','3 km en une partie'],traque:['Prédateur','Réussis une capture'],zones:['Conquérant','100 points de zone'],fidele:['Habitué','10 parties']};
+const ARTICLES=[['#ffffff','Contour blanc',0],['#ffd23f','Contour or',100],['#39ff14','Contour néon',200],['#00e5ff','Contour glace',300],['#ff8c00','Contour braise',500]];
+function boutique(){page('boutique','Boutique',`<p>${profil.pieces} pièces, gagnées en jouant.</p>`+ARTICLES.map(([c,n,prix])=>`<button data-s="${c}" style="border-left:12px solid ${c}!important">${n} : ${profil.couleur===c?'équipé':profil.acquis.includes(c)?'équiper':prix+' pièces'}</button>`).join(''));
+ document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const[c,,prix]=ARTICLES.find(a=>a[0]===b.dataset.s);if(!profil.acquis.includes(c)){if(profil.pieces<prix)return alert('Pas assez de pièces');profil.pieces-=prix;profil.acquis.push(c)}profil.couleur=c;sauve();boutique()})}
+const succes=()=>page('succes','Succès',Object.entries(SUCCES).map(([k,[n,d]])=>`<p style="opacity:${profil.succes.includes(k)?1:.4}"><b>${n}</b> · ${profil.succes.includes(k)?'obtenu':'à débloquer'}<br>${d}</p>`).join(''));
+function amis(){const l=Object.entries(profil.amis).sort((a,b)=>b[1]-a[1]);page('amis','Amis',(l.map(([n,k])=>`<p><b>${esc(n)}</b> · ${k} partie(s) ensemble</p>`).join('')||'<p>Les joueurs de tes parties apparaîtront ici.</p>')+'<button class="go" id="inviter">Inviter un ami</button>');
+ $('inviter').onclick=()=>partager(location.origin,'Viens jouer à Urban Manhunt')}
+const partager=(url,text)=>(navigator.share?navigator.share({text,url}):navigator.clipboard.writeText(text+' '+url).then(()=>alert('Lien copié'))).catch(()=>{});
+function monProfil(){page('profil','Profil',`<p>${profil.parties} parties · ${(profil.distance/1000).toFixed(1)} km · ${profil.pieces} pièces</p>`+(replays().map((r,i)=>`<button data-p="${i}">Revoir : ${r.date}, partie ${esc(r.code)}</button>`).join('')||'<p>Aucun replay sauvegardé.</p>'));
+ document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const r=replays()[b.dataset.p];relecture=true;S={status:'end',zone:r.zone,end:r.end,me:{}};ecran='end';bilan();map.fitBounds(r.zone)})}
+const accueil12=accueil;accueil=()=>{relecture=false;accueil12();$('vue').insertAdjacentHTML('beforeend','<nav id="nav"><button>Boutique</button><button>Succès</button><button class="go">Jouer</button><button>Amis</button><button>Profil</button></nav>');
+ const a=[boutique,succes,accueil,amis,monProfil];document.querySelectorAll('#nav button').forEach((b,i)=>b.onclick=a[i])};
+function compter(){const e=S.end,m=e.rang.find(p=>p.id===S.me.id),cle=S.code+e.debut;if(!m||profil.vu===cle)return;profil.vu=cle;profil.parties++;profil.distance+=m.d;profil.pieces+=10+Math.round(m.score/5);
+ for(const p of e.rang)if(p.id!==m.id)profil.amis[p.nom]=(profil.amis[p.nom]||0)+1;
+ const ok={debut:true,survie:m.role==='joueur'&&e.total>60&&m.vie>=e.total-S.cfg.avance-5,marathon:m.d>=3000,traque:m.role==='chasseur'&&m.score>=100,zones:m.zone>=100,fidele:profil.parties>=10};
+ for(const k in ok)if(ok[k]&&!profil.succes.includes(k))profil.succes.push(k);sauve()}
+const bilan12=bilan;bilan=()=>{bilan12();const e=S.end,v=$('vue');v.querySelectorAll('p[style*=border-left]').forEach(x=>x.remove());
+ const rang=(r,t)=>`<h2>${t}</h2>`+e.rang.filter(p=>p.role===r).map((p,i)=>`<p><b>${i+1}. ${esc(p.nom)}</b> · ${p.score} pts · ${p.d} m${r==='joueur'?' · survie '+mmss(p.vie):''}</p>`).join('');
+ v.querySelector('label').insertAdjacentHTML('beforebegin',rang('joueur','Proies')+rang('chasseur','Chasseurs'));if(relecture)return;compter();
+ const photos=msgs.filter(m=>m.img),date=new Date().toLocaleDateString('fr-FR'),zone=S.zone,code=S.code;
+ $('fin').insertAdjacentHTML('beforebegin',`<button id="album">Album photos (${photos.length})</button><button id="garder">Sauvegarder ce replay</button>`);
+ $('album').onclick=()=>{const f=$('feuille');f.hidden=false;f.innerHTML='<h2>Album</h2>'+(photos.map((m,i)=>`<img src="${m.img}" style="width:100%" alt=""><a href="${m.img}" download="manhunt-${i+1}.jpg" style="color:#ffe3a3">Enregistrer la photo de ${esc(m.nom)}</a>`).join('')||'<p>Aucune photo.</p>')+'<button id="x">Fermer</button>';$('x').onclick=()=>f.hidden=true};
+ $('garder').onclick=()=>{const leger={...e,rang:e.rang.map(p=>({...p,path:p.path.filter((_,i)=>i%3===0)}))};try{localStorage.umR=JSON.stringify([{date,code,zone,end:leger},...replays()].slice(0,3));alert('Replay sauvegardé dans ton profil')}catch{alert('Mémoire du téléphone pleine')}}};
+// Écran d'attente des chasseurs, QR code
+const att=document.createElement('div');att.id='attente';att.hidden=true;document.body.append(att);
+const recevoir12=recevoir;recevoir=j=>{recevoir12(j);if(!sess)return;const x=j.status==='run'&&j.me.role==='chasseur'&&j.avance>0;att.hidden=!x;if(x)att.innerHTML=`<p>Les proies prennent de l’avance</p><b>${mmss(j.avance)}</b><p>La carte s’ouvre à la fin du décompte.</p>`};
+const lobby12=lobby;lobby=()=>{lobby12();if($('qr'))return;$('vue').querySelector('.code').insertAdjacentHTML('afterend','<button id="qr">Afficher le QR code</button>');
+ $('qr').onclick=()=>{const dessiner=()=>{const q=qrcode(0,'M');q.addData(location.origin+'/?code='+S.code);q.make();const f=$('feuille');f.hidden=false;f.innerHTML='<div style="background:#fff;padding:10px;max-width:300px;margin:auto">'+q.createSvgTag({scalable:true})+'</div><button id="x">Fermer</button>';$('x').onclick=()=>f.hidden=true};
+  if(window.qrcode)return dessiner();const c=document.createElement('script');c.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';c.onload=dessiner;c.onerror=()=>alert('QR code indisponible');document.head.append(c)}};
+const invite=new URLSearchParams(location.search).get('code');
+if(invite){const a=accueil;accueil=()=>{a();if($('join')&&!sess)$('join').textContent='Rejoindre la partie '+invite.toUpperCase().slice(0,5)};const p=page;page=(n,t,c)=>{p(n,t,c);if(n==='rej')$('code').value=invite}}
 if(sess){montre('<h1>Urban<br>Manhunt</h1><button class="go" id="rep">Reprendre la partie '+esc(sess.code)+'</button><button id="non">Abandonner</button>');$('rep').onclick=()=>gps().then(()=>entrer(sess),alert);$('non').onclick=sortir}else accueil();
 gps().then(()=>{if(ecran==='accueil')accueil()},()=>{});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
