@@ -20,9 +20,9 @@ function tick(g){
  if(t>=chasse+g.cfg.duree*60000)return fin(g,'Temps écoulé : les survivants gagnent');
  if(!joueurs.some(p=>!p.caught))return fin(g,'Tous les joueurs sont attrapés : les chasseurs gagnent');
  if(g.cfg.mode==='pacman'&&t>=g.swap)inverser(g);
- if(g.cfg.equipes&&new Set(joueurs.filter(p=>!p.caught).map(p=>p.eq)).size<2)return fin(g,'Victoire de l’équipe '+joueurs.find(p=>!p.caught)?.eq);
+ if((g.cfg.equipes===1)&&new Set(joueurs.filter(p=>!p.caught).map(p=>p.eq)).size<2)return fin(g,'Victoire de l’équipe '+joueurs.find(p=>!p.caught)?.eq);
  g.zones=g.zones.filter(z=>z.fin>t);
- if(t>=g.nZone){g.nZone=t+75000;g.zones.push({p:hasard(g.zone),r:Math.round(20+R()*40),c:pick(COUL.filter(c=>!g.zones.some(z=>z.c===c))),fin:t+(60+R()*60)*1000});info(g,'Une zone à points vient d’apparaître')}
+ if(t>=g.nZone){g.nZone=t+75000;g.zones.push({nom:pick(ZONES.filter(n=>!g.zones.some(z=>z.nom===n))),p:hasard(g.zone),r:Math.round(20+R()*40),c:pick(COUL.filter(c=>!g.zones.some(z=>z.c===c))),fin:t+(60+R()*60)*1000});info(g,'Une zone à points vient d’apparaître')}
  if(t>=g.nDrop){g.nDrop=t+g.cfg.drop*1000;if(g.drops.length<3){g.drops.push({id:uid(),p:hasard(g.zone)});info(g,'Un drop est tombé sur la carte')}}
  const sprint=g.cfg.duree>3&&chasse+g.cfg.duree*60000-t<=180000,k=sprint?500:1000;
  if(sprint&&!g.sprint){g.sprint=true;g.nJ=Math.min(g.nJ,t+g.cfg.revJ*k);g.nC=Math.min(g.nC,t+g.cfg.revC*k);info(g,'Sprint final : les révélations vont deux fois plus vite')}
@@ -30,7 +30,9 @@ function tick(g){
   if(t>=g.nJ){g.nJ=t+g.cfg.revJ*k;reveler(g,'joueur')}
   if(t>=g.nC){g.nC=t+g.cfg.revC*k;reveler(g,'chasseur')}}
  for(const p of actifs(g)){if(p.caught||!p.pos)continue;
-  const out=!dedans(p.pos,g.zone)&&!g.zones.some(z=>dist(z.p,p.pos)<=z.r);if(out&&!p.out)info(g,p.nom+' est sorti de la zone : position visible en direct');p.out=out;special(g,p,t,dt);
+  const out=p.role==='joueur'&&!dedans(p.pos,g.zone)&&!g.zones.some(z=>dist(z.p,p.pos)<=z.r);
+  if(!out)p.dehors=null;else{if(!p.dehors){p.dehors=t;info(g,p.nom+' est sorti de la zone')}if(t-p.dehors>g.cfg.sortie*1000){p.caught=true;p.dehors=null;info(g,p.nom+' est éliminé : resté hors de la zone')}}
+  p.out=out;special(g,p,t,dt);
   if(!p.c||t-p.ct>20000){p.c=p.pos;p.ct=t}
   if(p.role==='joueur'){p.vie+=dt;quete(g,p,t,dt);if(!out&&g.zones.some(z=>dist(z.p,p.pos)<=z.r))p.pts+=dt*(g.double>t?2:1)}
   if(!p.path.length||t-p.path.at(-1)[2]>=3000)p.path.push([...p.pos,t])}
@@ -42,23 +44,23 @@ function vue(g,me,after){
  const players=actifs(g).map(p=>{
   const live=g.status!=='run'||p===me||ami(g,p,me)||p.out||me.caught||p.expose>t||(me.spy>t);
   const cache=(attente&&me.role==='chasseur'&&p.role!==me.role)||p.caught&&g.status==='run';
-  return{eq:p.eq,id:p.id,nom:p.nom+(g.cfg.equipes&&p.eq?' · É'+p.eq:''),role:g.cfg.equipes&&!ami(g,p,me)?'chasseur':p.role,out:!!p.out,caught:!!p.caught,live,pos:cache||g.brouille>t&&me.role==='chasseur'&&p.role==='joueur'?null:live?p.pos:p.seen}});
+  return{skin:p.skin,eq:p.eq,id:p.id,nom:p.nom+(g.cfg.equipes&&p.eq?' · É'+p.eq:''),role:(g.cfg.equipes===1)&&!ami(g,p,me)?'chasseur':p.role,out:!!p.out,caught:!!p.caught,live,pos:cache||g.brouille>t&&me.role==='chasseur'&&p.role==='joueur'?null:live?p.pos:p.seen}});
  if(g.cfg.mode==='imposteur'&&g.status==='run'&&me.role==='joueur'&&!me.caught)players.forEach((x,i)=>{if(x.id!==me.id){const p=actifs(g)[i];Object.assign(x,{role:'inconnu',live:false,pos:p.out?p.pos:p.seen})}});
  const total=g.cfg.duree*60000,f=Math.max(0,((chasse+total-t)/total-.1)/.9),rayon=Math.round(20+480*Math.min(1,f));
- const cercles=g.status==='run'&&!attente&&(me.role==='chasseur'||g.cfg.equipes)&&!(g.brouille>t)?actifs(g).map((p,i)=>({p,i})).filter(x=>x.p.role==='joueur'&&!x.p.caught&&(!g.cfg.equipes||x.p.eq!==me.eq)&&x.p.c).map(({p,i})=>{const d=(rayon-20)*.8*p.dec[1];return{nom:p.nom,r:rayon,c:COUL[i%COUL.length],p:[p.c[0]+d*Math.cos(p.dec[0])/111320,p.c[1]+d*Math.sin(p.dec[0])/(111320*Math.cos(p.c[0]*Math.PI/180))]}}):[];
- const danger=g.cfg.mode!=='imposteur'&&g.status==='run'&&!attente&&me.role==='joueur'&&!me.caught&&!!me.pos&&actifs(g).some(p=>(g.cfg.equipes?!ami(g,p,me)&&!p.caught:p.role==='chasseur')&&p.pos&&dist(p.pos,me.pos)<=100);
+ const cercles=g.status==='run'&&!attente&&(me.role==='chasseur'||(g.cfg.equipes===1))&&!(g.brouille>t)?actifs(g).map((p,i)=>({p,i})).filter(x=>x.p.role==='joueur'&&!x.p.caught&&(!(g.cfg.equipes===1)||x.p.eq!==me.eq)&&x.p.c).map(({p,i})=>{const d=(rayon-20)*.8*p.dec[1];return{nom:p.nom,r:rayon,c:COUL[i%COUL.length],p:[p.c[0]+d*Math.cos(p.dec[0])/111320,p.c[1]+d*Math.sin(p.dec[0])/(111320*Math.cos(p.c[0]*Math.PI/180))]}}):[];
+ const danger=g.cfg.mode!=='imposteur'&&g.status==='run'&&!attente&&me.role==='joueur'&&!me.caught&&!!me.pos&&actifs(g).some(p=>((g.cfg.equipes===1)?!ami(g,p,me)&&!p.caught:p.role==='chasseur')&&p.pos&&dist(p.pos,me.pos)<=100);
  const v={cercles,tirage:g.tirage||0,pac:g.status==='run'?g.pac:null,pieges:(g.pieges||[]).filter(x=>x.id===me.id),
-  pouvoirs:g.cfg.mode==='pouvoirs'&&g.status==='run'?Object.keys(POUV).filter(k=>(g.cfg.equipes?k!=='brouillage':['*',me.role].includes(POUV[k][1]))&&(!g.cfg.unique||me.unique===k)).map(k=>({k,cd:s(me.cd[k]||0)})):[],danger,sonar:s(me.sonar||0),status:g.status,code:g.code,cfg:g.cfg,zone:g.zone,host:g.host===me.id,players,
-  me:{hs:me.hs?s(me.hs):null,eq:me.eq,id:me.id,role:me.role,jokers:me.jokers,caught:!!me.caught,vote:!!me.vote,score:score(me),annonce:me.annonce||0,bilan:me.bilan,quete:me.quete&&!me.caught&&me.role==='joueur'?{titre:me.quete.titre,reste:s(me.quete.fin),cible:me.quete.cibles?.[0],gain:me.quete.gain}:null},
+  pouvoirs:g.cfg.mode==='pouvoirs'&&g.status==='run'?Object.keys(POUV).filter(k=>((g.cfg.equipes===1)?k!=='brouillage':['*',me.role].includes(POUV[k][1]))&&(!g.cfg.unique||me.unique===k)).map(k=>({k,cd:s(me.cd[k]||0)})):[],danger,sonar:s(me.sonar||0),status:g.status,code:g.code,cfg:g.cfg,zone:g.zone,host:g.host===me.id,players,
+  me:{sortie:me.dehors&&!me.caught&&me.role==='joueur'?s(me.dehors+g.cfg.sortie*1000):null,hs:me.hs?s(me.hs):null,eq:me.eq,id:me.id,role:me.role,jokers:me.jokers,caught:!!me.caught,vote:!!me.vote,score:score(me),annonce:me.annonce||0,bilan:me.bilan,quete:me.quete&&!me.caught&&me.role==='joueur'?{titre:me.quete.titre,reste:s(me.quete.fin),cible:me.quete.cibles?.[0],gain:me.quete.gain}:null},
   votes:[actifs(g).filter(p=>p.vote).length,Math.floor(actifs(g).length/2)+1],
-  drops:g.drops,zones:g.zones.map(z=>({p:z.p,r:z.r,c:z.c,reste:s(z.fin)})),
+  drops:g.drops,zones:g.zones.map(z=>({nom:z.nom,p:z.p,r:z.r,c:z.c,reste:s(z.fin)})),
   avance:attente?s(chasse):0,reste:s(chasse+g.cfg.duree*60000),revJ:s(g.nJ),revC:s(g.nC),
-  msgs:g.msgs.filter(m=>m.id>after&&['info','commun',me.caught?'spectateur':g.cfg.equipes?'eq'+me.eq:me.role].includes(m.canal))};
+  msgs:g.msgs.filter(m=>m.id>after&&['info','commun',me.caught?'spectateur':(g.cfg.equipes===1)?'eq'+me.eq:me.role].includes(m.canal))};
  if(g.status==='end')v.end={motif:g.motif,debut:g.start,total:Math.round((g.finAt-g.start)/1000),rang:[...g.p.values()].map(p=>({id:p.id,nom:p.nom,role:p.ex?'joueur':p.role,score:score(p),zone:Math.round(p.pts),vie:Math.round(p.vie),d:Math.round(p.d),path:p.path})).sort((a,b)=>b.score-a.score)};
  return v}
 const COUL=['#00e5ff','#39ff14','#ff2fd0','#1e6bff','#ff8c00','#00ffa3'];
 const valide=z=>{if(!Array.isArray(z)||z.length<3||z.length>40||!z.every(p=>Array.isArray(p)&&p.every(Number.isFinite)))throw'Place au moins 3 balises';return z};
-const reglage=(c={})=>({duree:borne(c.duree,60,1,180),avance:borne(c.avance,300,0,900),revJ:borne(c.revJ,120,10,900),revC:borne(c.revC,360,10,900),drop:borne(c.drop,90,20,900),mode:['infection','pacman','imposteur','pouvoirs'].includes(c.mode)?c.mode:'infection',unique:borne(c.unique,0,0,1),equipes:borne(c.equipes,0,0,3)|0});
+const reglage=(c={})=>({duree:borne(c.duree,60,1,180),avance:borne(c.avance,300,0,900),revJ:borne(c.revJ,120,10,900),revC:borne(c.revC,360,10,900),drop:borne(c.drop,90,20,900),sortie:borne(c.sortie,60,10,600),mode:['infection','pacman','imposteur','pouvoirs'].includes(c.mode)?c.mode:'infection',unique:borne(c.unique,0,0,1),equipes:borne(c.equipes,0,0,3)|0});
 function loin(g,de,min,max){let p;for(let i=0;i<80;i++){p=hasard(g.zone);const d=dist(p,de);if(d>=min&&d<=max)break}return p}
 function nouvelle(g,p,t){const type=pick(['course','tournee','planque','marche']),q={type};
  if(type==='course'||type==='tournee'){const a=loin(g,p.pos,80,250);q.cibles=type==='course'?[a]:[a,loin(g,a,60,180)];let d=0,x=p.pos;for(const c of q.cibles){d+=dist(x,c);x=c}
@@ -74,14 +76,17 @@ function quete(g,p,t,dt){const q=p.quete;if(!q){if(t>=(p.prochaine||g.start+2000
  if(ok||t>q.fin){if(ok){p.pts+=q.gain;if(R()<.35)p.jokers.push(pick(JOKERS))}p.bilan={n:(p.bilan?.n||0)+1,ok,gain:q.gain};p.quete=null;p.prochaine=t+60000}}
 const POUV={fantome:[300,'joueur'],leurre:[180,'joueur'],brouillage:[420,'joueur'],piege:[200,'*'],radar:[360,'chasseur'],traque:[180,'chasseur'],emp:[300,'chasseur']};
 const melanger=a=>a.map(x=>[R(),x]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
-const ami=(g,a,b)=>g.cfg.equipes?a.eq===b.eq:a.role===b.role;
-function tirer(g){const l=actifs(g),n=Math.max(1,l.filter(p=>p.role==='chasseur').length);melanger(l).forEach((p,i)=>p.role=i<n?'chasseur':'joueur');g.tirage=(g.tirage||0)+1}
+const ami=(g,a,b)=>(g.cfg.equipes===1)?a.eq===b.eq:a.role===b.role;
+function tirer(g){const l=melanger(actifs(g)),k=g.cfg.equipes;
+ if(k>1){l.forEach((p,i)=>p.eq=(i/k|0)+1);const e=1+(R()*Math.max(1,l.length/k|0)|0);l.forEach(p=>p.role=p.eq===e?'chasseur':'joueur')}
+ else{const n=Math.max(1,l.filter(p=>p.role==='chasseur').length);l.forEach((p,i)=>{p.eq=0;p.role=i<n?'chasseur':'joueur'})}
+ g.tirage=(g.tirage||0)+1}
 function inverser(g){for(const p of actifs(g))if(!p.caught){p.role=p.role==='joueur'?'chasseur':'joueur';p.seen=null;p.tenu=0}g.swap=now()+(180+R()*180)*1000;info(g,'Inversion ! Les rôles viennent de changer')}
 function special(g,p,t,dt){
  if(g.cfg.mode==='pacman'&&p.role==='joueur'&&g.pac&&dist(g.pac,p.pos)<=30){p.tenu=(p.tenu||0)+dt;if(p.tenu>=60){inverser(g);g.pac=hasard(g.zone)}}
- for(const x of g.pieges)if((g.cfg.equipes?x.eq!==p.eq:x.role!==p.role)&&dist(x.p,p.pos)<=15){x.fini=true;p.expose=t+60000;info(g,p.nom+' est tombé dans un piège')}
+ for(const x of g.pieges)if(((g.cfg.equipes===1)?x.eq!==p.eq:x.role!==p.role)&&dist(x.p,p.pos)<=15){x.fini=true;p.expose=t+60000;info(g,p.nom+' est tombé dans un piège')}
  g.pieges=g.pieges.filter(x=>!x.fini)}
-function pouvoir(g,me,k){const t=now(),d=POUV[k];if(g.cfg.mode!=='pouvoirs'||!d||(!g.cfg.equipes&&d[1]!=='*'&&d[1]!==me.role)||(g.cfg.unique&&me.unique!==k))throw'Pouvoir indisponible';
+function pouvoir(g,me,k){const t=now(),d=POUV[k];if(g.cfg.mode!=='pouvoirs'||!d||(!(g.cfg.equipes===1)&&d[1]!=='*'&&d[1]!==me.role)||(g.cfg.unique&&me.unique!==k))throw'Pouvoir indisponible';
  if(t<g.start+g.cfg.avance*1000)throw'Attends la fin de l’avance';if(t<(me.emp||0))throw'Tes pouvoirs sont brouillés';if(t<(me.cd[k]||0))throw'Pouvoir en recharge';if(!me.pos)throw'Position inconnue';
  const autres=actifs(g).filter(p=>!ami(g,p,me)&&!p.caught&&p.pos);
  if(k==='fantome')me.fantome=t+240000;
@@ -92,6 +97,7 @@ function pouvoir(g,me,k){const t=now(),d=POUV[k];if(g.cfg.mode!=='pouvoirs'||!d|
  if(k==='traque'){const c=autres.sort((x,y)=>dist(x.pos,me.pos)-dist(y.pos,me.pos))[0];if(!c)throw'Aucune cible';c.seen=c.pos}
  if(k==='emp')autres.forEach(p=>p.emp=t+90000);
  me.cd[k]=t+d[0]*1000}
+const SKINS=['#ffffff','#ffd23f','#39ff14','#00e5ff','#ff8c00'],ZONES=['Alpha','Bravo','Charlie','Delta','Echo','Foxtrot'];
 function api(b){
  if(b.a==='create'){const z=valide(b.zone);
   let code;do code=Array.from({length:5},()=>pick('ABCDEFGHJKLMNPQRSTUVWXYZ23456789')).join('');while(G.has(code));
@@ -103,18 +109,20 @@ function api(b){
  if(b.a==='join'){if(g.status!=='lobby')throw'La partie a déjà commencé';if(g.p.size>=30)throw'Partie complète';const p=joueur(b.nom);g.p.set(p.token,p);return{code:g.code,token:p.token}}
  const me=g.p.get(b.token);if(!me||me.left)throw'Tu ne fais plus partie de cette partie';
  const run=g.status==='run';let note;
+ if(SKINS.includes(b.skin))me.skin=b.skin;
  if(b.a==='sync'&&Array.isArray(b.pos)&&b.pos.every(Number.isFinite)){if(run&&me.pos&&!me.caught){const d=dist(me.pos,b.pos);if(d>4)me.d+=d}me.pos=b.pos;if(g.status==='lobby')me.seen=null}
- if(b.a==='modifie'&&g.host===me.id&&g.status==='lobby'){g.zone=valide(b.zone);g.cfg=reglage(b.cfg)}
- if(b.a==='tirage'&&g.host===me.id&&g.status==='lobby')tirer(g);
+ if(b.a==='modifie'&&g.host===me.id&&g.status==='lobby'){g.zone=valide(b.zone);g.cfg=reglage(b.cfg);actifs(g).forEach(p=>p.eq=0)}
+ if(b.a==='tirage'&&g.cfg.mode!=='imposteur'&&g.cfg.equipes!==1&&g.host===me.id&&g.status==='lobby')tirer(g);
  if(run&&b.a==='pouvoir'&&!me.caught){pouvoir(g,me,b.k);note='Pouvoir activé'}
  if(b.a==='role'&&g.host===me.id&&g.status==='lobby'){const p=actifs(g).find(p=>p.id===b.pid);if(p)p.role=p.role==='joueur'?'chasseur':'joueur'}
- if(b.a==='start'&&g.host===me.id&&g.status==='lobby'){const r=actifs(g).map(p=>p.role);if(g.cfg.equipes){if(r.length<=g.cfg.equipes)throw'Pas assez de joueurs pour former deux équipes';if(g.cfg.mode!=='pouvoirs')g.cfg.mode='infection';melanger(actifs(g)).forEach((p,i)=>{p.role='joueur';p.eq=(i/g.cfg.equipes|0)+1})}
+ if(b.a==='start'&&g.host===me.id&&g.status==='lobby'){if(g.cfg.equipes>1&&actifs(g).some(p=>!p.eq))tirer(g);
+  const r=actifs(g).map(p=>p.role);if((g.cfg.equipes===1)){if(r.length<=(g.cfg.equipes===1))throw'Pas assez de joueurs pour former deux équipes';if(g.cfg.mode!=='pouvoirs')g.cfg.mode='infection';melanger(actifs(g)).forEach((p,i)=>{p.role='joueur';p.eq=(i/(g.cfg.equipes===1)|0)+1})}
   else if(!r.includes('joueur')||!r.includes('chasseur'))throw'Il faut au moins un joueur et un chasseur';
   const t=now(),c=t+g.cfg.avance*1000;if(g.cfg.mode==='imposteur')tirer(g);
   for(const p of actifs(g))p.jokers=g.cfg.mode==='infection'?[...JOKERS]:[];
   for(const p of actifs(g))p.unique=pick(Object.keys(POUV).filter(k=>['*',p.role].includes(POUV[k][1])));
   Object.assign(g,{pieges:[],swap:t+g.cfg.avance*1000+240000,pac:g.cfg.mode==='pacman'?hasard(g.zone):null,status:'run',start:t,last:t,nJ:c+g.cfg.revJ*1000,nC:c+g.cfg.revC*1000,nZone:t+30000,nDrop:t+20000})}
- if(b.a==='chat'){const canal=me.caught&&g.status==='run'?'spectateur':b.canal==='equipe'?(g.cfg.equipes?'eq'+me.eq:me.role):'commun',text=String(b.text||'').slice(0,300),au=String(b.audio||'');
+ if(b.a==='chat'){const canal=me.caught&&g.status==='run'?'spectateur':b.canal==='equipe'?((g.cfg.equipes===1)?'eq'+me.eq:me.role):'commun',text=String(b.text||'').slice(0,300),au=String(b.audio||'');
   const audio=au.length<15e5&&/^data:(audio|video)\/[\w.+-]+(;codecs=[\w.,-]+)?;base64,[A-Za-z0-9+\/=]+$/.test(au)?au:undefined;
   const im=String(b.img||''),img=im.length<9e5&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(im)?im:undefined;
   if(text||audio||img){g.msgs.push({id:++g.mid,canal,pid:me.id,nom:me.nom,text,audio,img});const a=g.msgs.filter(m=>m.audio||m.img);if(a.length>25){delete a[0].audio;delete a[0].img}}}
@@ -135,11 +143,11 @@ function api(b){
   me.jokers.splice(i,1);if(b.j==='radar')me.spy=now()+60000;else if(b.j!=='missile')me[b.j]=true;note='Joker activé'}}
  if(run&&b.a==='pris'&&['chasseur','spectateur'].includes(b.choix)&&me.role==='joueur'&&!me.caught){me.caught=true;info(g,me.nom+' a été attrapé');
   const c=actifs(g).filter(p=>p.role==='chasseur'&&p.pos&&me.pos).sort((x,y)=>dist(x.pos,me.pos)-dist(y.pos,me.pos))[0];if(c)c.score+=100;
-  if(b.choix==='chasseur'&&g.cfg.mode==='infection'&&!g.cfg.equipes){Object.assign(me,{ex:true,caught:false,role:'chasseur',seen:null,out:false});info(g,me.nom+' rejoint les chasseurs')}}
+  if(b.choix==='chasseur'&&g.cfg.mode==='infection'&&!(g.cfg.equipes===1)){Object.assign(me,{ex:true,caught:false,role:'chasseur',seen:null,out:false});info(g,me.nom+' rejoint les chasseurs')}}
  if(run&&b.a==='sonar'&&me.role==='chasseur'&&me.pos){const t=now();if(t<g.start+g.cfg.avance*1000||t<(me.sonar||0))throw'Sonar pas encore prêt';
   const d=Math.min(...actifs(g).filter(p=>p.role==='joueur'&&!p.caught&&p.pos).map(p=>dist(p.pos,me.pos)));if(!isFinite(d))throw'Aucun joueur détecté';me.sonar=t+120000;note='Sonar : joueur le plus proche à environ '+Math.max(50,Math.round(d/50)*50)+' m'}
  if(b.a==='vote'&&run){me.vote=!me.vote;if(actifs(g).filter(p=>p.vote).length>actifs(g).length/2)fin(g,'Partie annulée par vote')}
- if(b.a==='quit'){me.left=true;info(g,me.nom+' a quitté la partie');const r=actifs(g);if(!r.length)G.delete(g.code);else{if(g.host===me.id)g.host=r[0].id;if(run&&!g.cfg.equipes&&!r.some(p=>p.role==='chasseur'))fin(g,'Plus aucun chasseur')}return{}}
+ if(b.a==='quit'){me.left=true;info(g,me.nom+' a quitté la partie');const r=actifs(g);if(!r.length)G.delete(g.code);else{if(g.host===me.id)g.host=r[0].id;if(run&&!(g.cfg.equipes===1)&&!r.some(p=>p.role==='chasseur'))fin(g,'Plus aucun chasseur')}return{}}
  tick(g);return{...vue(g,me,+b.after||0),note}}
 const TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript','.png':'image/png','.webmanifest':'application/manifest+json'};
 http.createServer((q,r)=>{
