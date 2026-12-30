@@ -98,7 +98,7 @@ function pouvoir(g,me,k){const t=now(),d=POUV[k];if(g.cfg.mode!=='pouvoirs'||!d|
  if(k==='traque'){const c=autres.sort((x,y)=>dist(x.pos,me.pos)-dist(y.pos,me.pos))[0];if(!c)throw'Aucune cible';c.seen=c.pos}
  if(k==='emp')autres.forEach(p=>p.emp=t+90000);
  me.cd[k]=t+d[0]*1000}
-const SKINS=['#ffffff','#ffd23f','#39ff14','#00e5ff','#ff8c00'],ZONES=['Alpha','Bravo','Charlie','Delta','Echo','Foxtrot'];
+const SKINS=['#ffffff','#ffd23f','#39ff14','#00e5ff','#ff8c00','#ff2fd0','#b45cff','#ff1f4b','#1e6bff','#000000'],ZONES=['Alpha','Bravo','Charlie','Delta','Echo','Foxtrot'];
 function api(b){
  if(b.a==='create'){const z=valide(b.zone);
   let code;do code=Array.from({length:5},()=>pick('ABCDEFGHJKLMNPQRSTUVWXYZ23456789')).join('');while(G.has(code));
@@ -116,7 +116,7 @@ function api(b){
  if(b.a==='tirage'&&g.cfg.mode!=='imposteur'&&g.cfg.equipes!==1&&g.host===me.id&&g.status==='lobby')tirer(g);
  if(run&&b.a==='pouvoir'&&!me.caught){pouvoir(g,me,b.k);note='Pouvoir activé'}
  if(b.a==='rues'&&g.host===me.id&&Array.isArray(b.l))g.rues=b.l.slice(0,900).filter(p=>Array.isArray(p)&&p.every(Number.isFinite)&&dedans(p,g.zone));
- if(typeof b.ban==='string'&&/^[0-7]$/.test(b.ban))me.ban=b.ban;
+ if(typeof b.ban==='string'&&/^\d{1,2}$/.test(b.ban))me.ban=b.ban;
  if(b.a==='role'&&g.host===me.id&&g.status==='lobby'){const p=actifs(g).find(p=>p.id===b.pid);if(p)p.role=p.role==='joueur'?'chasseur':'joueur'}
  if(b.a==='start'&&g.host===me.id&&g.status==='lobby'){if(g.cfg.equipes>1&&actifs(g).some(p=>!p.eq))tirer(g);
   const r=actifs(g).map(p=>p.role);if((g.cfg.equipes===1)){if(r.length<=(g.cfg.equipes===1))throw'Pas assez de joueurs pour former deux équipes';if(g.cfg.mode!=='pouvoirs')g.cfg.mode='infection';melanger(actifs(g)).forEach((p,i)=>{p.role='joueur';p.eq=(i/(g.cfg.equipes===1)|0)+1})}
