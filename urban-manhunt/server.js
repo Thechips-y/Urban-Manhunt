@@ -44,7 +44,7 @@ function vue(g,me,after){
  const players=actifs(g).map(p=>{
   const live=g.status!=='run'||p===me||ami(g,p,me)||p.out||me.caught||p.expose>t||(me.spy>t);
   const cache=(attente&&me.role==='chasseur'&&p.role!==me.role)||p.caught&&g.status==='run';
-  return{ban:p.ban,skin:p.skin,eq:p.eq,id:p.id,nom:p.nom+(g.cfg.equipes&&p.eq?' · É'+p.eq:''),role:(g.cfg.equipes===1)&&!ami(g,p,me)?'chasseur':p.role,out:!!p.out,caught:!!p.caught,live,pos:cache||g.brouille>t&&me.role==='chasseur'&&p.role==='joueur'?null:live?p.pos:p.seen}});
+  return{fx:p.fx,ti:p.ti,ban:p.ban,skin:p.skin,eq:p.eq,id:p.id,nom:p.nom+(g.cfg.equipes&&p.eq>0?' · É'+p.eq:''),role:(g.cfg.equipes===1)&&!ami(g,p,me)?'chasseur':p.role,out:!!p.out,caught:!!p.caught,live,pos:cache||g.brouille>t&&me.role==='chasseur'&&p.role==='joueur'?null:live?p.pos:p.seen}});
  if(g.cfg.mode==='imposteur'&&g.status==='run'&&me.role==='joueur'&&!me.caught)players.forEach((x,i)=>{if(x.id!==me.id){const p=actifs(g)[i];Object.assign(x,{role:'inconnu',live:false,pos:p.out?p.pos:p.seen})}});
  const total=g.cfg.duree*60000,f=Math.max(0,((chasse+total-t)/total-.1)/.9),rayon=Math.round(20+480*Math.min(1,f));
  const cercles=g.status==='run'&&!attente&&(me.role==='chasseur'||(g.cfg.equipes===1))&&!(g.brouille>t)?actifs(g).map((p,i)=>({p,i})).filter(x=>x.p.role==='joueur'&&!x.p.caught&&(!(g.cfg.equipes===1)||x.p.eq!==me.eq)&&x.p.c).map(({p,i})=>{const d=(rayon-20)*.8*p.dec[1];return{nom:p.nom,r:rayon,c:COUL[i%COUL.length],p:[p.c[0]+d*Math.cos(p.dec[0])/111320,p.c[1]+d*Math.sin(p.dec[0])/(111320*Math.cos(p.c[0]*Math.PI/180))]}}):[];
@@ -79,8 +79,8 @@ const melanger=a=>a.map(x=>[R(),x]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
 const ami=(g,a,b)=>(g.cfg.equipes===1)?a.eq===b.eq:a.role===b.role;
 const rue=g=>g.rues?.length?pick(g.rues):hasard(g.zone);
 function tirer(g){const l=melanger(actifs(g)),k=g.cfg.equipes;
- if(k>1){l.forEach((p,i)=>p.eq=(i/k|0)+1);const e=1+(R()*Math.max(1,l.length/k|0)|0);l.forEach(p=>p.role=p.eq===e?'chasseur':'joueur')}
- else{const n=Math.max(1,l.filter(p=>p.role==='chasseur').length);l.forEach((p,i)=>{p.eq=0;p.role=i<n?'chasseur':'joueur'})}
+ const voulu=k>1?k+1:Math.max(2,l.filter(p=>p.role==='chasseur').length),n=Math.max(1,Math.min(voulu,l.length-1));
+ l.forEach((p,i)=>{p.role=i<n?'chasseur':'joueur';p.eq=k>1?(i<n?-1:((i-n)/k|0)+1):0});
  g.tirage=(g.tirage||0)+1}
 function inverser(g){for(const p of actifs(g))if(!p.caught){p.role=p.role==='joueur'?'chasseur':'joueur';p.seen=null;p.tenu=0}g.swap=now()+(180+R()*180)*1000;info(g,'Inversion ! Les rôles viennent de changer')}
 function special(g,p,t,dt){
@@ -117,6 +117,7 @@ function api(b){
  if(run&&b.a==='pouvoir'&&!me.caught){pouvoir(g,me,b.k);note='Pouvoir activé'}
  if(b.a==='rues'&&g.host===me.id&&Array.isArray(b.l))g.rues=b.l.slice(0,900).filter(p=>Array.isArray(p)&&p.every(Number.isFinite)&&dedans(p,g.zone));
  if(typeof b.ban==='string'&&/^\d{1,2}$/.test(b.ban))me.ban=b.ban;
+ for(const k of['fx','ti'])if(/^\d$/.test(b[k]))me[k]=b[k];
  if(b.a==='role'&&g.host===me.id&&g.status==='lobby'){const p=actifs(g).find(p=>p.id===b.pid);if(p)p.role=p.role==='joueur'?'chasseur':'joueur'}
  if(b.a==='start'&&g.host===me.id&&g.status==='lobby'){if(g.cfg.equipes>1&&actifs(g).some(p=>!p.eq))tirer(g);
   const r=actifs(g).map(p=>p.role);if((g.cfg.equipes===1)){if(r.length<=(g.cfg.equipes===1))throw'Pas assez de joueurs pour former deux équipes';if(g.cfg.mode!=='pouvoirs')g.cfg.mode='infection';melanger(actifs(g)).forEach((p,i)=>{p.role='joueur';p.eq=(i/(g.cfg.equipes===1)|0)+1})}
@@ -156,5 +157,6 @@ const TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript','.png':'
 http.createServer((q,r)=>{
  if(q.method==='POST'&&q.url==='/api'){let s='';q.on('data',d=>{s+=d;if(s.length>16e5)q.destroy()});return q.on('end',()=>{let c=200,o;try{o=api(JSON.parse(s))}catch(e){c=400;o={error:typeof e==='string'?e:'Requête invalide'}}r.writeHead(c,{'Content-Type':'application/json'});r.end(JSON.stringify(o))})}
  const f=path.basename(q.url.split('?')[0])||'index.html';
+ if(f==='manifest.webmanifest'){r.writeHead(200,{'Content-Type':TYPES['.webmanifest'],'Cache-Control':'no-store'});return r.end(JSON.stringify({name:'Urban Manhunt',short_name:'Manhunt',lang:'fr',id:'./',start_url:'./',display:'standalone',background_color:'#000000',theme_color:'#000000',icons:[192,512].map(n=>({src:`icon-${n}.png`,sizes:`${n}x${n}`,type:'image/png'}))}))}
  fs.readFile(path.join(__dirname,'public',f),(e,d)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'Content-Type':TYPES[path.extname(f)]||'application/octet-stream'});r.end(d)})
 }).listen(process.env.PORT||3000,()=>console.log('Urban Manhunt sur le port '+(process.env.PORT||3000)));
