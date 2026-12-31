@@ -123,6 +123,20 @@ html,body{background:#000}#feuille{z-index:1300}#cercle{width:240px;height:240px
 #modes{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 2px}#modes button{flex:0 0 72%;scroll-snap-align:center;text-align:left;clip-path:none;opacity:.5;text-transform:none}#modes button.choisi{opacity:1;box-shadow:inset 0 0 0 2px var(--c),0 0 18px var(--c)!important}#modes svg{width:100%;display:block}#modes b{color:var(--c);font-size:20px;text-transform:uppercase}#modes small{display:block}
 #roue.pile{overflow:auto;justify-content:flex-start;padding:10vh 0}.bande{position:relative;overflow:hidden;flex:none;margin:8px 0;border-block:2px solid var(--acc);background:#000a}.bande>div{display:flex;width:max-content;margin-left:50%}.bande b{width:170px;flex:none;padding:22px 4px;font-size:22px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#888;transition:transform .15s}.bande b.mire{color:#fff;transform:scale(1.2)}.bande:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#000 0,#0000 30% 70%,#000),linear-gradient(var(--acc),var(--acc)) 50% 0/3px 12px no-repeat,linear-gradient(var(--acc),var(--acc)) 50% 100%/3px 12px no-repeat}.bande.gagne{animation:eclat .7s;box-shadow:0 0 24px var(--acc)}.bande.gagne b.mire{color:var(--acc);text-shadow:0 0 14px var(--acc)}@keyframes eclat{30%{filter:brightness(3)}}
 .plein{background:#000}
+
+.plein[data-f=boutique],.plein[data-f=succes],.plein[data-f=amis],.plein[data-f=profil]{background:radial-gradient(#ffffff14 1.5px,transparent 2px) 0 0/26px 26px,#101012!important}
+.plein h2{font-size:42px;color:#fff!important;text-shadow:none!important;letter-spacing:1px}
+.section{display:block;font-size:12px;letter-spacing:4px;text-transform:uppercase;color:#999;margin-top:18px}
+.cadre{display:block;padding:14px;margin-top:10px;background:#0c0c0e;border:1px solid #777;clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,22px 100%,0 calc(100% - 22px));text-align:left;width:100%}
+.regle{border-left:3px solid var(--acc);padding:6px 12px;margin-top:10px}.regle b{display:block;letter-spacing:3px;text-transform:uppercase}
+#roulis{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory}#roulis button{flex:0 0 74%;scroll-snap-align:center;text-align:left;clip-path:none!important;text-transform:none;opacity:.45}#roulis button.choisi{opacity:1;box-shadow:inset 0 0 0 2px var(--c),0 0 16px var(--c)!important}#roulis svg{width:100%;display:block}#roulis b{color:var(--c);font-size:22px;text-transform:uppercase}#roulis small{display:block}
+#feuille:has(#roulis){top:0;max-height:none;padding-top:40px}
+.bourse{position:absolute;right:16px;top:calc(52px + env(safe-area-inset-top));font-size:22px;background:#000c;padding:6px 12px}.balle{width:9px;height:20px;vertical-align:-4px}
+.rayon{display:grid;grid-template-columns:1fr 1fr;gap:10px}.produit{--r:#777;display:grid;grid-template-columns:1fr auto;padding:0 0 10px!important;text-align:left;clip-path:none!important;box-shadow:inset 0 0 0 2px var(--r)!important;text-transform:none}.produit.r2{--r:#38bdf8}.produit.r3{--r:#ff2d87}.produit.vedette{grid-column:1/-1}
+.produit div{grid-column:1/-1;height:100px;display:grid;place-items:center;background:#050507;border-bottom:2px solid var(--r);font-size:18px;overflow:hidden}.vedette div{height:170px;font-size:34px}.produit div i{width:100%;height:100%}.produit div em{width:46px;height:46px;border-radius:50%;border:8px solid;background:var(--chasseur)}
+.produit small{grid-column:1/-1;padding:8px 10px 0;color:var(--r);letter-spacing:3px;text-transform:uppercase;font-size:10px}.produit b{grid-column:1/-1;padding:0 10px}.produit span{padding:6px 10px 0;color:var(--r)}.produit span:last-child{color:#fff}
+.exploit{border:0!important;border-bottom:1px solid #ffffff1c!important;background:none!important;padding:16px 0}.exploit.ferme{filter:none;opacity:1}.exploit.ferme .hexa{background:#444}.exploit.ferme .hexa svg{color:#777}.exploit.porte{background:#ffffff10!important}
+.badges{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}.ban{min-height:190px;justify-content:flex-end}.hexa svg{grid-area:1/1;position:relative;width:34px;height:34px}
 </style><link href="https://fonts.googleapis.com/css2?family=Rubik+Glitch&family=Amatic+SC:wght@700&family=Orbitron:wght@800&family=Monoton&family=Audiowide&family=Share+Tech+Mono&display=swap" rel="stylesheet"></head><body>
 <div id="map"></div><div id="hud" hidden></div><div id="vue" class="pan plein"><h2>Chargement…</h2></div><div id="barre" class="pan" hidden></div><div id="feuille" class="pan" hidden></div>
 <script>
@@ -257,7 +271,7 @@ function config(nom){ecran='config';balises=[];
  const champ=(id,t,v)=>`<label>${t}<input type="number" inputmode="numeric" id="${id}" value="${v}"></label>`;
  montre(`<h2>Ta partie</h2><p>Touche la carte pour poser au moins 3 balises.</p><details><summary>Réglages du temps</summary>${champ('duree','Durée de la chasse (min)',60)}${champ('avance','Avance des joueurs (s)',300)}${champ('revJ','Révélation des joueurs toutes les (s)',120)}${champ('revC','Révélation des chasseurs toutes les (s)',360)}${champ('drop','Un drop toutes les (s)',90)}</details><div class="ligne"><button id="eff">Retirer une balise</button><button id="ok" class="go" disabled>Générer le code</button></div>`,false);
  $('eff').onclick=()=>{balises.pop();dessine()};
- $('ok').onclick=async()=>{const cfg={};for(const k of['duree','avance','revJ','revC','drop','mode','unique','equipes','sortie'])cfg[k]=$(k).value;sess=null;const j=await agir({a:'create',nom,cfg,zone:balises});if(j)entrer(j)};dessine()}
+ $('ok').onclick=async()=>{const cfg={};for(const k of['duree','avance','revJ','revC','drop','mode','unique','equipes','sortie','nomp'])cfg[k]=$(k).value;sess=null;const j=await agir({a:'create',nom,cfg,zone:balises});if(j)entrer(j)};dessine()}
 map.on('click',e=>{if(ecran==='config'){balises.push([e.latlng.lat,e.latlng.lng]);dessine()}});
 function entrer(j){sess={code:j.code,token:j.token};try{localStorage.um=JSON.stringify(sess)}catch{}msgs=[];after=0;ecran='';clearInterval(timer);timer=setInterval(sync,2000);sync()}
 function sortir(){sess=null;try{delete localStorage.um}catch{}accueil()}
@@ -393,7 +407,7 @@ map.on('click',e=>{if(ecran==='config'&&forme){centreForme=[e.latlng.lat,e.latln
 function modifier(){const{cfg,zone}=S;edition=true;S=null;config('');balises.push(...zone);
  for(const k in cfg)if($(k))$(k).value=cfg[k];
  const retour=()=>{edition=false;ecran='';sync()};$('ret').onclick=retour;$('ok').textContent='Enregistrer';
- $('ok').onclick=async()=>{const c={};for(const k of['duree','avance','revJ','revC','drop','mode','unique','equipes','sortie'])c[k]=$(k).value;const z=[...balises];edition=false;if(!await agir({a:'modifie',cfg:c,zone:z}))edition=true;else map.fitBounds(z)};dessine()}
+ $('ok').onclick=async()=>{const c={};for(const k of['duree','avance','revJ','revC','drop','mode','unique','equipes','sortie','nomp'])c[k]=$(k).value;const z=[...balises];edition=false;if(!await agir({a:'modifie',cfg:c,zone:z}))edition=true;else map.fitBounds(z)};dessine()}
 const lobby3=lobby;lobby=()=>{lobby3();if(!S.host||$('modif'))return;$('go').insertAdjacentHTML('beforebegin','<button id="modif">Modifier réglages et balises</button>');$('modif').onclick=modifier};
 // Commentateur
 if(P.voix===undefined)P.voix=true;
@@ -444,7 +458,7 @@ const dessine4=dessine;dessine=()=>{dessine4();if(ecran!=='run'||!S)return;
  S.pieges.forEach(x=>point(x.p,'#ff1f4b','Ton piège',7))};
 const montrerChoix=()=>{const b=$('feuille').querySelector('[data-c=chasseur]');if(b)b.hidden=S.cfg.mode!=='infection'};
  const ouvrir5=ouvrir;ouvrir=o=>{ouvrir5(o);if(o==='pris')montrerChoix()};
-const VERSION=17;
+const VERSION=18;
 const accueil9=accueil;accueil=()=>{accueil9();$('vue').insertAdjacentHTML('beforeend','<button id="perm">Autorisations</button><small>Version '+VERSION+'</small>');$('perm').onclick=permissions};
 function permissions(){const f=$('feuille'),ios=/iPhone|iPad/.test(navigator.userAgent);f.hidden=false;onglet='perm';
  f.innerHTML=`<h2>Autorisations</h2><button id="p1">Localisation</button><button id="p2">Microphone</button><p><b>Si c’est bloqué</b>, un site ne peut pas ouvrir les réglages à ta place :</p><p>${ios?'Réglages, Confidentialité et sécurité, Service de localisation, Safari : « Lorsque l’app est active », avec la position exacte. Puis recharge la page.':'Touche l’icône à gauche de l’adresse, puis Autorisations : autorise Position et Micro. Vérifie aussi la localisation du téléphone.'}</p><button id="x">Fermer</button>`;
@@ -687,6 +701,37 @@ const roue16=roulette;roulette=role=>{if(S.cfg.mode==='imposteur')return roue16(
  (function pas(t){bandes.forEach((b,k)=>{const x=Math.min(1,Math.max(0,(t-t0)/(4000+k*1100))),v=36*(1-(1-x)**4);b.firstChild.style.transform=`translateX(${-(v*170+85)}px)`;const c=Math.round(v);if(c!==crans[k]){crans[k]=c;clic();[...b.firstChild.children].forEach((e,i)=>e.classList.toggle('mire',i===c))}
    if(x===1&&!finis[k]){finis[k]=1;b.classList.add('gagne');navigator.vibrate?.(120)}});
   if(finis.filter(Boolean).length<bandes.length)return requestAnimationFrame(pas);d.querySelector('#res').textContent='Chasseurs désignés';setTimeout(()=>d.remove(),3500)})(t0)};
+MODES.poules=['Poules, renards, serpents','Trois équipes se chassent en boucle : renards, puis poules, puis serpents. Il faut au moins 3 joueurs.'];
+DESSIN.poules=['#8fd14f',[[70,18,'#4cc9f0'],[25,70,'#ff9f43'],[115,70,'#8fd14f']],'M32 62 62 26M78 26l30 36M102 70H40','Trois équipes, une boucle.'];
+const INFOS={infection:['Une proie prise choisit de chasser ou de s’arrêter.','Jokers de départ, rechargés par les drops.','Les chasseurs voient un cercle autour de chaque proie.'],pacman:['Les camps s’échangent sans prévenir.','Tenir 1 min dans le cercle jaune inverse les rôles.','Ton camp en direct, l’autre aux révélations.'],imposteur:['Les chasseurs sont tirés au sort en secret.','Personne n’affiche son rôle.','Les proies voient des joueurs sans savoir qui chasse.'],pouvoirs:['Chasseurs contre proies, avec des capacités.','Chaque pouvoir a son temps de recharge.','Ton camp en direct, l’autre aux révélations.'],poules:['Renards contre poules, poules contre serpents, serpents contre renards.','La dernière équipe en jeu gagne.','L’alerte sonne quand ton prédateur approche.']};
+// Écran « Créer une partie »
+function choixMode(){const f=$('feuille');f.hidden=false;onglet='modes';const k=$('mode').value;
+ f.innerHTML=`<h2>Créer une partie</h2><div class="cadre"><label class="section">Nom de la partie<input id="saisie" maxlength="30"></label><p class="section">Mode de jeu</p><div id="roulis">${Object.entries(DESSIN).map(([m,[c,pts,d,t]])=>`<button data-m3="${m}" class="${m===k?'choisi':''}" style="--c:${c}"><svg viewBox="0 0 140 90"><path d="M0 22h140M0 68h140M46 0v90M94 0v90" stroke="#fff2" stroke-width="3" fill="none"/><path d="${d}" stroke="${c}" stroke-width="3" fill="none"/>${pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="10" fill="${p[2]}" stroke="#fff" stroke-width="2"/>`).join('')}</svg><b>${MODES[m][0]}</b><small>${t}</small></button>`).join('')}</div>${['Rôles','Règle clé','Ce que tu vois'].map((t,i)=>`<div class="regle"><b>${t}</b>${INFOS[k][i]}</div>`).join('')}</div><button class="go" id="x">Valider</button>`;
+ $('saisie').value=$('nomp').value||'Partie de '+nomJ();$('saisie').oninput=e=>$('nomp').value=e.target.value;
+ f.querySelectorAll('[data-m3]').forEach(b=>b.onclick=()=>{$('mode').value=b.dataset.m3;$('mode').onchange();$('choisir').textContent=MODES[b.dataset.m3][0];choixMode()});
+ $('roulis').querySelector('.choisi')?.scrollIntoView({inline:'center',block:'nearest'});$('x').onclick=()=>{$('nomp').value=$('saisie').value;f.hidden=true}}
+const config18=config;config=nom=>{config18(nom);$('mode').add(new Option(MODES.poules[0],'poules'));$('plus').insertAdjacentHTML('beforeend','<input type="hidden" id="nomp">');$('modes')?.remove();
+ $('mode').hidden=true;$('mode').insertAdjacentHTML('afterend','<button id="choisir"></button>');$('choisir').textContent=MODES[$('mode').value][0];$('choisir').onclick=choixMode;setTimeout(()=>{if($('choisir'))$('choisir').textContent=MODES[$('mode').value][0]})};
+const lobby18=lobby;lobby=()=>{lobby18();if(S.cfg.mode==='poules'&&$('tir'))$('tir').hidden=true;if(S.cfg.nomp&&!$('nompartie'))$('vue').insertAdjacentHTML('afterbegin',`<h2 id="nompartie">${esc(S.cfg.nomp)}</h2>`)};
+const recevoir18=recevoir;recevoir=j=>{recevoir18(j);if(j.cfg.mode==='poules'&&$('tir'))$('tir').hidden=true};
+// Boutique en cartes
+const BALLE='<svg class="balle" viewBox="0 0 10 24"><path d="M5 0C9 4 9 7 9 9H1C1 7 1 4 5 0z" fill="#c96a3a"/><rect x="1" y="9" width="8" height="15" fill="#e8b53a"/></svg>';
+boutique=()=>{const T=[];
+ const ajoute=(type,nom,prix,cle,actif,equiper,apercu)=>T.push({type,nom,prix,cle,actif,equiper,apercu});
+ FX.slice(1).forEach(([n,p],i)=>ajoute('Effet',n,p,'f'+(i+1),profil.fx===i+1,()=>profil.fx=i+1,`<span class="fx-${i+1}">${esc(nomJ())}</span>`));
+ ARTS.forEach((a,i)=>ajoute('Bannière',ILLU[i],(i+1)*120,'b'+(i+8),profil.ban===i+8,()=>profil.ban=i+8,`<i style="background:${a}"></i>`));
+ ARTICLES.slice(1).forEach(([c,n,p])=>ajoute('Contour',n,p,c,profil.couleur===c,()=>profil.couleur=c,`<em style="border-color:${c}"></em>`));
+ T.sort((a,b)=>b.prix-a.prix);
+ page('boutique','Boutique',`<div class="bourse">${BALLE} ${profil.pieces}</div><div class="rayon">${T.map((a,i)=>{const n=a.prix>=700?3:a.prix>=300?2:1;return`<button data-art="${i}" class="produit r${n}${i?'':' vedette'}"><div>${a.apercu}</div><small>${a.type}</small><b>${a.nom}</b><span>${'◆'.repeat(n)}</span><span>${a.actif?'Équipé':profil.acquis.includes(a.cle)?'Équiper':BALLE+' '+a.prix}</span></button>`}).join('')}</div>`);
+ document.querySelectorAll('[data-art]').forEach(b=>b.onclick=()=>{const a=T[b.dataset.art];if(!profil.acquis.includes(a.cle)){if(profil.pieces<a.prix)return alert('Pas assez de balles');profil.pieces-=a.prix;profil.acquis.push(a.cle)}a.equiper();sauve();boutique()})};
+// Amis
+amis=()=>{const l=Object.entries(profil.amis).sort((a,b)=>b[1]-a[1]);page('amis','Amis',`<p>Invite tes partenaires de traque.</p><button id="inviter" class="cadre">Inviter des amis  ›<br><small>Envoie-leur le lien du jeu</small></button><label class="section">Pseudo d’un joueur<input id="qui" maxlength="16"></label><button id="appel" class="go">+ Inviter</button><p class="section">Escouade · ${l.length}</p>`+(l.map(([n,k])=>`<div class="regle"><b>${esc(n)}</b>${k} partie(s) ensemble</div>`).join('')||'<p>Personne encore.</p>'));
+ $('inviter').onclick=()=>partager(location.origin,'Viens jouer à Urban Manhunt');$('appel').onclick=()=>partager(location.origin,($('qui').value.trim()||'Hé')+', viens jouer à Urban Manhunt')};
+// Succès à équiper (3 au plus)
+const hexa=a=>`<span class="hexa" style="--c:${a?a[5]:'#333'}">${a?svg(IC[a[4]]):''}</span>`;
+const succes18=succes;succes=()=>{succes18();const eq=profil.badges||[];$('vue').querySelector('p').textContent+=` · ${eq.length}/3 équipés (touche un succès obtenu)`;
+ $('vue').querySelectorAll('.exploit').forEach(d=>{const a=PALIERS.find(x=>x[2]===d.querySelector('b').textContent);if(eq.includes(a[2]))d.classList.add('porte');d.onclick=()=>{if(!obtenu(a))return;profil.badges=eq.includes(a[2])?eq.filter(n=>n!==a[2]):[...eq,a[2]].slice(-3);sauve();succes()}})};
+const profil18=monProfil;monProfil=()=>{profil18();$('vue').querySelector('.ban').insertAdjacentHTML('afterend','<div class="badges">'+[0,1,2].map(i=>hexa(PALIERS.find(a=>a[2]===(profil.badges||[])[i]))).join('')+'</div><p class="section">Statistiques</p>')};
 if(sess){montre('<h1>Urban<br>Manhunt</h1><button class="go" id="rep">Reprendre la partie '+esc(sess.code)+'</button><button id="non">Abandonner</button>');$('rep').onclick=()=>gps().then(()=>entrer(sess),alert);$('non').onclick=sortir}else accueil();
 gps().then(()=>{if(ecran==='accueil')accueil()},()=>{});
 if(window.sansCarte)setTimeout(()=>alert('La carte ne démarre pas. Vérifie ta connexion, ferme les autres applications puis recharge la page.'),800);
