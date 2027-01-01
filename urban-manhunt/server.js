@@ -20,7 +20,7 @@ function tick(g){
  if(t>=chasse+g.cfg.duree*60000)return fin(g,'Temps écoulé : les survivants gagnent');
  if(!joueurs.some(p=>!p.caught))return fin(g,'Tous les joueurs sont attrapés : les chasseurs gagnent');
  if(g.cfg.mode==='pacman'&&t>=g.swap)inverser(g);
- if((g.cfg.equipes===1)&&new Set(joueurs.filter(p=>!p.caught).map(p=>p.eq)).size<2)return fin(g,'Victoire de l’équipe '+joueurs.find(p=>!p.caught)?.eq);
+ if((g.cfg.equipes===1)&&new Set(joueurs.filter(p=>!p.caught).map(p=>p.eq)).size<2)return fin(g,g.cfg.mode==='poules'?'Victoire des '+ANIMAUX[joueurs.find(p=>!p.caught)?.eq-1]:'Victoire de l’équipe '+joueurs.find(p=>!p.caught)?.eq);
  if(g.disp){if(t<g.disp)return;g.disp=0;tirer(g);info(g,'Les chasseurs ont été désignés en secret');return}
  if(br(g)&&!g.pz&&t>=g.nPred&&t>=chasse){g.pz=rue(g);info(g,'Événement : la zone chasseur est apparue')}
  if(t>=g.nEv&&t>=chasse)surprise(g,t);
@@ -60,7 +60,7 @@ function vue(g,me,after){
   drops:g.drops,zones:g.zones.map(z=>({nom:z.nom,p:z.p,r:z.r,c:z.c,reste:s(z.fin)})),
   avance:attente?s(chasse):0,reste:s(chasse+g.cfg.duree*60000),revJ:s(g.nJ),revC:s(g.nC),
   msgs:g.msgs.filter(m=>m.id>after&&['info','commun',me.caught?'spectateur':(g.cfg.equipes===1)?'eq'+me.eq:me.role].includes(m.canal))};
- if(g.status==='end')v.end={motif:g.motif,debut:g.start,total:Math.round((g.finAt-g.start)/1000),rang:[...g.p.values()].map(p=>({id:p.id,nom:p.nom,role:p.ex?'joueur':p.role,score:score(p),zone:Math.round(p.pts),vie:Math.round(p.vie),d:Math.round(p.d),path:p.path})).sort((a,b)=>b.score-a.score)};
+ if(g.status==='end')v.end={motif:g.motif,debut:g.start,total:Math.round((g.finAt-g.start)/1000),rang:[...g.p.values()].map(p=>({id:p.id,nom:p.nom,eq:p.eq,role:p.ex?'joueur':p.role,score:score(p),zone:Math.round(p.pts),vie:Math.round(p.vie),d:Math.round(p.d),path:p.path})).sort((a,b)=>b.score-a.score)};
  return v}
 const COUL=['#00e5ff','#39ff14','#ff2fd0','#1e6bff','#ff8c00','#00ffa3'];
 const valide=z=>{if(!Array.isArray(z)||z.length<3||z.length>40||!z.every(p=>Array.isArray(p)&&p.every(Number.isFinite)))throw'Place au moins 3 balises';return z};
@@ -83,6 +83,8 @@ const melanger=a=>a.map(x=>[R(),x]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
 const ami=(g,a,b)=>(g.cfg.equipes===1)?a.eq===b.eq:a.role===b.role;
 const rue=g=>g.rues?.length?pick(g.rues):hasard(g.zone);
 const ANIMAUX=['Poules','Renards','Serpents'];
+const repartir=g=>melanger(actifs(g)).forEach((p,i)=>p.eq=i%3+1);
+const equilibrer=g=>{const l=actifs(g);for(const p of l)if(!(p.eq>0&&p.eq<4))p.eq=[1,2,3].map(e=>[l.filter(x=>x.eq===e).length,e]).sort((a,b)=>a[0]-b[0])[0][1]};
 function tirer(g){const l=melanger(actifs(g)),k=g.cfg.equipes;
  const voulu=k>1?k+1:Math.max(2,l.filter(p=>p.role==='chasseur').length),n=Math.max(1,Math.min(voulu,l.length-1));
  l.forEach((p,i)=>{p.role=i<n?'chasseur':'joueur';p.eq=k>1?(i<n?-1:((i-n)/k|0)+1):0});
@@ -110,7 +112,7 @@ function pouvoir(g,me,k){const t=now(),d=POUV[k];if(g.cfg.mode!=='pouvoirs'||!d|
  if(k==='traque'){const c=autres.sort((x,y)=>dist(x.pos,me.pos)-dist(y.pos,me.pos))[0];if(!c)throw'Aucune cible';c.seen=c.pos}
  if(k==='emp')autres.forEach(p=>p.emp=t+90000);
  me.cd[k]=t+d[0]*1000}
-const SKINS=['#ffffff','#ffd23f','#39ff14','#00e5ff','#ff8c00','#ff2fd0','#b45cff','#ff1f4b','#1e6bff','#000000'],ZONES=['Alpha','Bravo','Charlie','Delta','Echo','Foxtrot'];
+const SKINS=['#ffffff','#ffd23f','#39ff14','#00e5ff','#ff8c00','#ff2fd0','#b45cff','#ff1f4b','#1e6bff','#000000','#7fffd4','#ff4500','#c0c0c0','#8b0000','#00ff41'],ZONES=['Alpha','Bravo','Charlie','Delta','Echo','Foxtrot'];
 function api(b){
  if(b.a==='create'){const z=valide(b.zone);
   let code;do code=Array.from({length:5},()=>pick('ABCDEFGHJKLMNPQRSTUVWXYZ23456789')).join('');while(G.has(code));
@@ -125,15 +127,16 @@ function api(b){
  if(SKINS.includes(b.skin))me.skin=b.skin;
  if(b.a==='sync'&&Array.isArray(b.pos)&&b.pos.every(Number.isFinite)){if(run&&me.pos&&!me.caught){const d=dist(me.pos,b.pos);if(d>4)me.d+=d}me.pos=b.pos;if(g.status==='lobby')me.seen=null}
  if(b.a==='modifie'&&g.host===me.id&&g.status==='lobby'){g.rues=null;g.zone=valide(b.zone);g.cfg=reglage(b.cfg);actifs(g).forEach(p=>p.eq=0)}
- if(b.a==='tirage'&&g.cfg.mode!=='imposteur'&&g.cfg.equipes!==1&&g.host===me.id&&g.status==='lobby')tirer(g);
+ const basse=g.status==='lobby'&&g.cfg.mode==='poules';if(basse){equilibrer(g);const p=actifs(g).find(p=>p.id===b.pid);if(b.a==='role'&&g.host===me.id&&p)p.eq=p.eq%3+1;if(b.a==='tirage'&&g.host===me.id)repartir(g)}
+ if(b.a==='tirage'&&!basse&&g.cfg.mode!=='imposteur'&&g.cfg.equipes!==1&&g.host===me.id&&g.status==='lobby')tirer(g);
  if(run&&b.a==='pouvoir'&&!me.caught){pouvoir(g,me,b.k);note='Pouvoir activé'}
  if(b.a==='rues'&&g.host===me.id&&Array.isArray(b.l))g.rues=b.l.slice(0,900).filter(p=>Array.isArray(p)&&p.every(Number.isFinite)&&dedans(p,g.zone));
  if(typeof b.ban==='string'&&/^\d{1,2}$/.test(b.ban))me.ban=b.ban;
  for(const k of['fx','ti'])if(/^\d$/.test(b[k]))me[k]=b[k];
- if(b.a==='role'&&g.host===me.id&&g.status==='lobby'){const p=actifs(g).find(p=>p.id===b.pid);if(p)p.role=p.role==='joueur'?'chasseur':'joueur'}
+ if(b.a==='role'&&!basse&&g.host===me.id&&g.status==='lobby'){const p=actifs(g).find(p=>p.id===b.pid);if(p)p.role=p.role==='joueur'?'chasseur':'joueur'}
  if(b.a==='start'&&g.host===me.id&&g.status==='lobby'){if(g.cfg.equipes>1&&actifs(g).some(p=>!p.eq))tirer(g);
-  if(g.cfg.mode==='poules'){if(actifs(g).length<3)throw'Il faut au moins 3 joueurs';g.cfg.equipes=1}
-  const r=actifs(g).map(p=>p.role);if((g.cfg.equipes===1)){if(r.length<=(g.cfg.equipes===1))throw'Pas assez de joueurs pour former deux équipes';if(!['pouvoirs','poules'].includes(g.cfg.mode))g.cfg.mode='infection';melanger(actifs(g)).forEach((p,i)=>{p.role='joueur';p.eq=g.cfg.mode==='poules'?i%3+1:i+1})}
+  if(g.cfg.mode==='poules'){if(actifs(g).length<3)throw'Il faut au moins 3 joueurs';equilibrer(g);if(new Set(actifs(g).map(p=>p.eq)).size<3)repartir(g);g.cfg.equipes=1}
+  const r=actifs(g).map(p=>p.role);if((g.cfg.equipes===1)){if(r.length<=(g.cfg.equipes===1))throw'Pas assez de joueurs pour former deux équipes';if(!['pouvoirs','poules'].includes(g.cfg.mode))g.cfg.mode='infection';melanger(actifs(g)).forEach((p,i)=>{p.role='joueur';if(g.cfg.mode!=='poules')p.eq=i+1})}
   else if(!r.includes('joueur')||!r.includes('chasseur'))throw'Il faut au moins un joueur et un chasseur';
   const t=now(),c=t+g.cfg.avance*1000;g.disp=0;g.pz=null;g.serie={n:0};
   for(const p of actifs(g))p.jokers=g.cfg.mode==='infection'?[...JOKERS]:[];
