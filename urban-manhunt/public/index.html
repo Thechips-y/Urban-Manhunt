@@ -144,7 +144,20 @@ h1,h2,.gros,.code,#attente b,.stats b,#hud .gros{font-family:'Saira Condensed',s
 svg path,svg circle{stroke-linecap:butt}#onglets svg,.hexa svg,.exploit svg{stroke-width:1.4;stroke-linecap:square;stroke-linejoin:miter}
 #attente{z-index:1250;background:#000!important}#attente b{font-size:34vw;color:#fff}
 #flash{position:fixed;z-index:2600;left:0;right:0;top:34%;padding:22px;background:var(--acc);color:#fff;text-align:center;font:italic 800 30px 'Saira Condensed',sans-serif;text-transform:uppercase;animation:surgit .45s cubic-bezier(.2,1.6,.4,1);pointer-events:none}#flash[hidden]{display:none}@keyframes surgit{from{transform:translateX(-100%) skewX(-20deg)}}
-</style><link href="https://fonts.googleapis.com/css2?family=Rubik+Glitch&family=Amatic+SC:wght@700&family=Orbitron:wght@800&family=Monoton&family=Audiowide&family=Share+Tech+Mono&display=swap" rel="stylesheet"></head><body>
+
+body,input,select,button{font-family:'Marcellus',Georgia,serif!important}
+h1,h2,h3,.gros,.code,#attente b,.stats b,#hud .gros,#flash,.produit b,.exploit b{font-family:'Cinzel',serif!important;font-style:normal;letter-spacing:2px}
+h1,h2{background:linear-gradient(180deg,#fff 30%,#d9b46a 55%,#fff3cf 70%,#8a6a2c);-webkit-background-clip:text;background-clip:text;color:transparent!important;text-shadow:none!important;filter:drop-shadow(0 0 12px #d9a44166) drop-shadow(0 3px 2px #000)}
+.ban{min-height:230px;border:1px solid #d9b46a;box-shadow:inset 0 0 0 4px #000a,inset 0 0 0 5px #d9b46a88,0 0 28px #d9a44144;text-shadow:0 2px 6px #000}
+.ban small,.carte small{font-family:'Cinzel Decorative',serif!important;font-size:13px;letter-spacing:3px;background:linear-gradient(90deg,#b8860b,#fff6c8,#b8860b,#fff6c8);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:lustre 5s linear infinite;filter:drop-shadow(0 0 5px #e8b44f)}.ban small:before,.carte small:before{content:"✦ — ";}.ban small:after,.carte small:after{content:" — ✦"}
+@keyframes lustre{to{background-position:300% 0}}
+.avatar{position:relative;border-radius:50%;border:0;isolation:isolate;font-family:'Cinzel Decorative',serif;box-shadow:0 0 24px #e8b44f}.avatar:before{content:"";position:absolute;inset:-6px;border-radius:50%;z-index:-1;background:conic-gradient(#6b4a10,#fff3c4,#b8860b,#2a1c05,#ffe9a0,#6b4a10);animation:tourne 6s linear infinite}.avatar:after{content:"";position:absolute;inset:3px;border-radius:50%;border:1px solid #d9b46a;box-shadow:inset 0 0 18px #000}
+@keyframes tourne{to{transform:rotate(360deg)}}
+button.carte,.produit{box-shadow:inset 0 0 0 1px #d9b46a,inset 0 0 0 4px #000,inset 0 0 0 5px #d9b46a55,0 0 18px #0008!important}.produit.r3{box-shadow:inset 0 0 0 2px #ffd978,0 0 22px #e8a83888!important}.produit div,.vedette div{height:150px}.vedette div{height:200px}
+.pion{position:relative;box-shadow:0 0 0 2px #000,0 0 12px 4px currentColor,0 8px 8px #0008}.pion:after,.produit div em:after{content:"";position:absolute;inset:-9px;border-radius:50%;background:conic-gradient(currentColor,transparent 30%,currentColor 50%,transparent 80%,currentColor);-webkit-mask:radial-gradient(closest-side,transparent 74%,#000 76%);mask:radial-gradient(closest-side,transparent 74%,#000 76%);animation:tourne 3s linear infinite}.produit div em{position:relative;color:inherit;box-shadow:0 0 22px 6px #ffffff33}
+.fx-1{text-shadow:0 0 2px #fff,0 0 8px #ff2fd0,0 0 18px #ff2fd0,0 0 34px #7a00ff}.fx-3{background-image:linear-gradient(0deg,#900,#ff4500,#ffd000,#fff6b0);filter:drop-shadow(0 0 8px #ff5a00)}.fx-4{background-size:300% 100%;animation:lustre 4s linear infinite;filter:drop-shadow(0 0 8px #e8b44f)}.fx-5{text-shadow:0 0 6px #fff,6px 0 6px #6ff,-6px 0 10px #a6f}
+.hexa{width:84px;height:94px;filter:drop-shadow(0 0 8px var(--c))}.hexa:before{width:78px;height:88px;background:radial-gradient(#241c10,#050406)}.exploit .hexa svg,.hexa svg{width:72px;height:72px;stroke-width:1}.ferme .hexa{filter:none}.badges .hexa{width:70px;height:78px}.badges .hexa:before{width:64px;height:72px}.badges .hexa svg{width:58px;height:58px}
+</style><link href="https://fonts.googleapis.com/css2?family=Rubik+Glitch&family=Amatic+SC:wght@700&family=Orbitron:wght@800&family=Monoton&family=Audiowide&family=Share+Tech+Mono&display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Cinzel+Decorative:wght@700&family=Marcellus&display=swap" rel="stylesheet"></head><body>
 <div id="map"></div><div id="hud" hidden></div><div id="vue" class="pan plein"><h2>Chargement…</h2></div><div id="barre" class="pan" hidden></div><div id="feuille" class="pan" hidden></div>
 <script>
 // Carte 3D : MapLibre derrière les mêmes appels que Leaflet
@@ -162,6 +175,14 @@ function villes(m){const C=[],faits=new Set(),vues=new Set(),COUL=['#3d8bff','#f
    try{const j=await(await fetch(`https://geo.api.gouv.fr/communes?lat=${lat}&lon=${lon}&fields=nom&format=geojson&geometry=contour`)).json();for(const f of j.features){if(!f.geometry)continue;const n=f.properties.nom;if(vues.has(n))continue;vues.add(n);const g=f.geometry;C.push({i:C.length,f,anneaux:g.type==='Polygon'?[g.coordinates[0]]:g.coordinates.map(q=>q[0])})}}catch{}}
   m.getSource('villes').setData({type:'FeatureCollection',features:C.map(c=>({type:'Feature',geometry:{type:'Point',coordinates:c.anneaux[0].reduce((s,p)=>[s[0]+p[0]/c.anneaux[0].length,s[1]+p[1]/c.anneaux[0].length],[0,0])},properties:{nom:c.f.properties.nom,c:COUL[c.i%6]}}))});teinter()}
  m.on('moveend',chercher);m.once('idle',chercher);m.on('idle',teinter)}
+function styleCarte(j){const sources={osm:{type:'raster',tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],tileSize:256,maxzoom:19,attribution:'© OpenStreetMap'}},layers=[{id:'sol',type:'background',paint:{'background-color':'#ebe2cd'}}];
+ const v=j?.sources?.openmaptiles;if(v){sources.openmaptiles=v;
+  const fond=(id,couche,couleur,classes)=>layers.push({id,type:'fill',source:'openmaptiles','source-layer':couche,...(classes?{filter:['match',['get','class'],classes,true,false]}:{}),paint:{'fill-color':couleur}});
+  fond('herbe','landcover','#a9d98b',['grass']);fond('bois','landcover','#79bd6c',['wood']);fond('parcs','park','#a9d98b');fond('ecoles','landuse','#efd3b4',['school','college','university','hospital']);fond('stades','landuse','#8fd0a0',['pitch','playground','stadium']);fond('eau','water','#62b4ea');
+  const grandes=['motorway','trunk','primary','secondary','tertiary'],voie=(id,classes,couleur,k)=>layers.push({id,type:'line',source:'openmaptiles','source-layer':'transportation',minzoom:12,filter:['match',['get','class'],classes,true,false],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':couleur,'line-width':['interpolate',['exponential',1.5],['zoom'],12,k*1.2,18,k*18]}});
+  voie('b1',['minor','service'],'#c3b394',1.15);voie('b2',grandes,'#c9872f',1.5);voie('r1',['minor','service'],'#ffffff',.85);voie('r2',grandes,'#ffc56b',1.15);voie('allees',['path','pedestrian'],'#fff6df',.3)}
+ layers.push({id:'plan',type:'raster',source:'osm',paint:{'raster-opacity':v?['interpolate',['linear'],['zoom'],14.4,1,15.2,0]:1,'raster-saturation':.25}});
+ return{version:8,...(j?{glyphs:j.glyphs}:{}),sources,layers}}
 function decor(m){
  const image=(nom,fond,dessin)=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle=fond;x.fillRect(0,0,64,64);dessin(x);m.addImage(nom,x.getImageData(0,0,64,64),{pixelRatio:2})};
  const semis=(x,coul,w,h,n)=>{x.fillStyle=coul;for(let i=0;i<n;i++)x.fillRect((i*29+7)%62,(i*47+3)%60,w,h)};
@@ -175,18 +196,8 @@ function decor(m){
  image('public','#ecc7a6',x=>semis(x,'#c98f66',6,6,16));
  const teintes=['#ff6b6b','#ffd23f','#2ec4b6','#8e6cff','#ff8fc7','#ff9f43'];
  teintes.forEach((t,i)=>image('f'+i,t,x=>{for(let a=0;a<4;a++)for(let b=0;b<4;b++){x.fillStyle=(a*3+b*5+i)%4?'#fff6b0':'#1d2547';x.fillRect(a*16+4,b*16+4,8,9)}}));
- const zone=(id,couche,classes,motif,h)=>m.addLayer({id,source:'openmaptiles','source-layer':couche,type:'fill',filter:['match',['get','class'],classes,true,false],paint:{'fill-color':{sable:'#f0d99a',public:'#ecc7a6',tombes:'#9db59a',paves:'#d9cbb0',herbe:'#8fd07a',bois:'#5fa858',sport:'#4fb87c'}[motif]}});
- zone('t-sable','landcover',['sand'],'sable');zone('t-public','landuse',['school','college','university','hospital','library'],'public');zone('t-tombes','landuse',['cemetery'],'tombes');
- zone('t-places','transportation',['pedestrian','path'],'paves');zone('t-herbe','landcover',['grass'],'herbe',1.5);zone('t-bois','landcover',['wood'],'bois',3);zone('t-sport','landuse',['pitch','playground','stadium'],'sport',2);
- m.addLayer({id:'t-eau',type:'fill',source:'openmaptiles','source-layer':'water',paint:{'fill-color':'#5bb8ee'}});
  const n=['%',['to-number',['coalesce',['id'],['get','render_height'],0]],6],haut=['coalesce',['get','render_height'],6],bas=['coalesce',['get','render_min_height'],0],choix=v=>['match',n,0,v[0],1,v[1],2,v[2],3,v[3],4,v[4],v[5]];
  const bat=(id,paint)=>m.addLayer({id,type:'fill-extrusion',source:'openmaptiles','source-layer':'building',minzoom:13,paint});
- const route=['match',['get','class'],['minor','service','tertiary','secondary','primary'],true,false];
- const voie=(id,paint,f=route)=>m.addLayer({id,type:'line',source:'openmaptiles','source-layer':'transportation',minzoom:14,filter:f,layout:{'line-join':'round'},paint});
- const larg=k=>['interpolate',['exponential',1.6],['zoom'],14,2*k,18,22*k];
- voie('bitume',{'line-color':'#8a8e99','line-width':larg(1)});voie('marquage',{'line-color':'#fff','line-width':1.5,'line-dasharray':[4,4]});
- voie('prudence',{'line-color':'#ff8c1a','line-width':larg(.7)},['match',['get','class'],['primary','secondary','tertiary'],true,false]);
- voie('allee',{'line-color':'#21a861','line-width':3},['==',['get','class'],'path']);
  const TON=['#8fbaff','#ff9d8f','#86e0b6','#ffce6b','#c7a2ff','#ffa3d0','#ecd9ae'],TOIT=['#3f6fc4','#d2483c','#2a9a6b','#d18a10','#7d4fd1','#d14d8c','#b08150'];
  TON.forEach((t,i)=>image('w'+i,t,x=>{for(let a=0;a<4;a++)for(let b=0;b<4;b++){x.fillStyle=(a*3+b*5)%4?'#33415e':'#fff3b0';x.fillRect(a*16+4,b*16+4,8,9)}}));
  m.addSource('bati',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
@@ -213,12 +224,6 @@ const L=(()=>{
 let m,pret=false,attente=false,formes=[],marques=[];const ll=p=>[p[1],p[0]],vide=()=>({type:'FeatureCollection',features:[]});
 function flush(){if(attente)return;attente=true;requestAnimationFrame(()=>{attente=false;if(pret)m.getSource('jeu').setData({type:'FeatureCollection',features:formes})})}
 function habille(){
- for(const c of m.getStyle().layers){const id=c.id,s=c['source-layer']||'';
-  if(c.type==='symbol'||s==='building'){m.removeLayer(id);continue}
-  const set=(k,v)=>m.setPaintProperty(id,k,v);
-  if(c.type==='background')set('background-color','#f1e6cf');
-  if(c.type==='fill'){if(s==='water')set('fill-color','#45b4f5');if(s==='park'||/grass|wood|park/.test(id))set('fill-color','#86d17a')}
-  if(c.type==='line'&&s==='transportation'&&!/rail/.test(id))set('line-color',/casing/.test(id)?'#c7ad80':'#fffaf0')}
  decor(m);
  m.addSource('jeu',{type:'geojson',data:vide()});
  m.addLayer({id:'df',type:'fill',source:'jeu',filter:['==',['get','t'],'dash'],paint:{'fill-color':['get','c'],'fill-opacity':.6}});
@@ -233,14 +238,14 @@ function habille(){
  m.moveLayer('df');m.moveLayer('dl');pret=true;flush()}
 function forme(t,geo,c){return{addTo(){formes.push({type:'Feature',properties:{t,c},geometry:geo});flush();return this},bindTooltip(txt){this.txt=txt;return this}}}
 return{
- map(id){try{m=new maplibregl.Map({container:id,style:'https://tiles.openfreemap.org/styles/liberty',center:[2.48,48.9],zoom:14,pitch:55,bearing:-15,maxPitch:70});}catch(e){console.warn(e);carteVide();m=new maplibregl.Map()}m.on('load',habille);
+ map(id){try{m=new maplibregl.Map({container:id,style:styleCarte(),center:[2.48,48.9],zoom:14,pitch:55,bearing:-15,maxPitch:70});}catch(e){console.warn(e);carteVide();m=new maplibregl.Map()}m.once('load',()=>fetch('https://tiles.openfreemap.org/styles/liberty').then(r=>r.json()).then(j=>{m.once('style.load',habille);m.setStyle(styleCarte(j),{diff:false})}).catch(habille));
   const api={rues(){const o=[];if(!pret)return o;for(const f of m.querySourceFeatures('openmaptiles',{sourceLayer:'transportation'})){if(!['minor','service','path'].includes(f.properties.class))continue;const g=f.geometry,l=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];for(const c of l)for(let i=1;i<c.length;i++)for(let k=0;k<1;k+=.34)o.push([c[i-1][1]+(c[i][1]-c[i-1][1])*k,c[i-1][0]+(c[i][0]-c[i-1][0])*k])}return o.sort(()=>Math.random()-.5)},centre(){const c=m.getCenter();return[c.lat,c.lng]},setView(p,z){m.jumpTo({center:ll(p),zoom:z-1});return api},panTo:p=>m.easeTo({center:ll(p)}),zoomIn:()=>m.zoomIn(),zoomOut:()=>m.zoomOut(),
    fitBounds(z){const b=new maplibregl.LngLatBounds();z.forEach(p=>b.extend(ll(p)));m.fitBounds(b,{padding:50,pitch:m.getPitch(),bearing:m.getBearing()})},
    distance:(a,b)=>Math.hypot((a[0]-b[0])*111320,(a[1]-b[1])*111320*Math.cos(a[0]*Math.PI/180)),
    on:(e,f)=>m.on(e,x=>f({latlng:x.lngLat})),relief:()=>m.easeTo({pitch:m.getPitch()>10?0:55})};return api},
  tileLayer:()=>({addTo(){}}),
  layerGroup:()=>({addTo(){return this},clearLayers(){marques.forEach(x=>x.remove());marques=[];formes=[];flush()}}),
- circleMarker(p,o){return{bindTooltip(t){this.txt=t;return this},addTo(){const e=document.createElement('div');e.className='pion';e.style.borderColor=o.color;e.style.setProperty('--c',o.fillColor||o.color);if(this.txt){const n=document.createElement('span');n.className='nom';n.innerHTML=this.txt;e.append(n)}marques.push(new maplibregl.Marker({element:e}).setLngLat(ll(p)).addTo(m));return this}}},
+ circleMarker(p,o){return{bindTooltip(t){this.txt=t;return this},addTo(){const e=document.createElement('div');e.className='pion';e.style.borderColor=o.color;e.style.color=o.color;e.style.setProperty('--c',o.fillColor||o.color);if(this.txt){const n=document.createElement('span');n.className='nom';n.innerHTML=this.txt;e.append(n)}marques.push(new maplibregl.Marker({element:e}).setLngLat(ll(p)).addTo(m));return this}}},
  polygon(z,o){const r=z.map(ll);r.forEach((a,i)=>{const b=r[(i+1)%r.length],dx=b[0]-a[0],dy=b[1]-a[1],n=Math.hypot(dx,dy)||1,x=-dy/n*2e-5,y=dx/n*2e-5;forme('mur',{type:'Polygon',coordinates:[[a,b,[b[0]+x,b[1]+y],[a[0]+x,a[1]+y],a]]}).addTo()});return forme('zone',{type:'Polygon',coordinates:[[...r,r[0]]]},o.color)},
  polyline:(z,o)=>forme('trace',{type:'LineString',coordinates:z.map(ll)},o.color),
  circle(p,o){const r=[];for(let i=0;i<=40;i++){const a=i/40*2*Math.PI;r.push([p[1]+o.radius*Math.sin(a)/(111320*Math.cos(p[0]*Math.PI/180)),p[0]+o.radius*Math.cos(a)/111320])}
@@ -464,7 +469,7 @@ const dessine4=dessine;dessine=()=>{dessine4();if(ecran!=='run'||!S)return;
  S.pieges.forEach(x=>point(x.p,'#ff1f4b','Ton piège',7))};
 const montrerChoix=()=>{const b=$('feuille').querySelector('[data-c=chasseur]');if(b)b.hidden=S.cfg.mode!=='infection'};
  const ouvrir5=ouvrir;ouvrir=o=>{ouvrir5(o);if(o==='pris')montrerChoix()};
-const VERSION=19;
+const VERSION=20;
 const accueil9=accueil;accueil=()=>{accueil9();$('vue').insertAdjacentHTML('beforeend','<button id="perm">Autorisations</button><small>Version '+VERSION+'</small>');$('perm').onclick=permissions};
 function permissions(){const f=$('feuille'),ios=/iPhone|iPad/.test(navigator.userAgent);f.hidden=false;onglet='perm';
  f.innerHTML=`<h2>Autorisations</h2><button id="p1">Localisation</button><button id="p2">Microphone</button><p><b>Si c’est bloqué</b>, un site ne peut pas ouvrir les réglages à ta place :</p><p>${ios?'Réglages, Confidentialité et sécurité, Service de localisation, Safari : « Lorsque l’app est active », avec la position exacte. Puis recharge la page.':'Touche l’icône à gauche de l’adresse, puis Autorisations : autorise Position et Micro. Vérifie aussi la localisation du téléphone.'}</p><button id="x">Fermer</button>`;
@@ -754,6 +759,31 @@ let vuEv=0,finEclat;const flash=document.createElement('div');flash.id='flash';f
 function eclat(t){flash.textContent=t;flash.hidden=false;clic();navigator.vibrate?.([150,60,150]);clearTimeout(finEclat);finEclat=setTimeout(()=>flash.hidden=true,3500)}
 const dessine19=dessine;dessine=()=>{dessine19();if(ecran==='run'&&S?.pz)L.circle(S.pz,{dash:1,radius:15,fillColor:'#ff1616'}).bindTooltip('Zone chasseur').addTo(calque)};
 const config19=config;config=nom=>{config19(nom);$('vue').querySelector('details').insertAdjacentHTML('beforeend','<label>Among Us : dispersion avant tirage (s)<input type="number" id="dispersion" value="120"></label>')};
+// Bannières peintes
+const PEINT={},SCENES=[['nebula',0],['nebula',220],['nebula',135],['nebula',44],['nebula',275],['nebula',-1],['nebula',22],['nebula',175],['trou',30],['galaxie',255],['planete',28],['eclipse',38],['aurore',155],['pulsar',200]];
+function peindre(i){if(PEINT[i])return PEINT[i];const[type,t]=SCENES[i]||SCENES[0],W=600,H=240,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');let g=i*7919+13;const R=()=>(g=g*16807%2147483647)/2147483647,P=Math.PI*2;
+ const col=(l,a,d=0)=>`hsla(${(t<0?250:t)+d},${t<0?8:95}%,${l}%,${a})`,lueur=(px,py,r,a,b='#0000')=>{const q=x.createRadialGradient(px,py,0,px,py,r);q.addColorStop(0,a);q.addColorStop(1,b);x.fillStyle=q;x.fillRect(px-r,py-r,r*2,r*2)},pt=(px,py,r,f)=>{x.fillStyle=f;x.beginPath();x.arc(px,py,r,0,P);x.fill()};
+ x.fillStyle='#010104';x.fillRect(0,0,W,H);x.globalCompositeOperation='lighter';
+ for(let k=0;k<700;k++)pt(R()*W,R()*H,R()**4*1.6+.2,`rgba(${200+R()*55|0},${210+R()*45|0},255,${R()*.8})`);
+ if(type==='nebula'){for(let k=0;k<170;k++){const u=R(),px=u*W,py=H/2+Math.sin(u*5+i)*55+(R()-.5)*90;lueur(px,py,14+R()*75,col(25+R()*40,.09,R()*60-30))}for(let k=0;k<7;k++){const px=R()*W,py=R()*H;lueur(px,py,14,'#fffc');x.fillStyle='#fff8';x.fillRect(px-22,py,44,.8);x.fillRect(px,py-22,.8,44)}}
+ if(type==='trou'){const cx=W*.64,cy=H*.5,chaud=(f,a)=>`hsla(${18+f*32},100%,${48+f*50}%,${a})`,arc=(rx,ry,a0,a1,rot,st,l)=>{x.strokeStyle=st;x.lineWidth=l;x.beginPath();x.ellipse(cx,cy,rx,ry,rot,a0,a1);x.stroke()};
+  const disque=av=>{for(let k=0;k<260;k++){const u=R()**1.7,r=62+u*250,f=1-u;arc(r,r*.15,av?0:Math.PI,av?Math.PI:P,-.09,chaud(f,.08+f*.35),.4+R()*2.4)}for(let k=0;k<1800;k++){const a=R()*Math.PI+(av?0:Math.PI),u=R()**2,r=60+u*260,X=Math.cos(a)*r,Y=Math.sin(a)*r*.15;pt(cx+X*.996+Y*.09,cy+Y*.996-X*.09,R()*1.1,chaud(1-u,.7*(1-u)))}};
+  lueur(cx,cy,230,'hsla(28,100%,45%,.4)');disque(false);for(let k=0;k<55;k++){const f=1-k/55;arc(55+k*.85,55+k*.85,Math.PI*.98,Math.PI*2.02,0,chaud(f,f*.5),1.6);if(k<28)arc(55+k*.6,55+k*.6,.02,Math.PI-.02,0,chaud(f,f*f*.4),1.2)}
+  x.globalCompositeOperation='source-over';pt(cx,cy,52,'#000');x.globalCompositeOperation='lighter';x.shadowColor='#ffb24d';x.shadowBlur=22;arc(53.5,53.5,0,P,0,'#fff3d0',2.5);x.shadowBlur=14;disque(true);for(let k=0;k<6;k++)arc(72+k*9,(72+k*9)*.14,.05,Math.PI-.05,-.09,chaud(1-k/8,.5),3-k*.35);x.shadowBlur=0}
+ if(type==='galaxie'){const cx=W*.62,cy=H/2;lueur(cx,cy,150,col(45,.35));for(let k=0;k<9000;k++){const r=R()**1.6*270,a=(k%4)*P/4+r*.028+(R()-.5)*(.5+30/(r+20));pt(cx+Math.cos(a)*r,cy+Math.sin(a)*r*.38,R()*1.1,col(55+R()*35,.75-r/420,r/3))}lueur(cx,cy,55,'#fff8e6','#fa40')}
+ if(type==='planete'){const cx=W*.7,cy=H*.75,r=150,anneau=(a0,a1)=>{for(let k=0;k<110;k++){x.strokeStyle=col(45+R()*40,.3,R()*25);x.lineWidth=R()*2.2;x.beginPath();x.ellipse(cx,cy-40,185+k*1.4,(185+k*1.4)*.2,-.22,a0,a1);x.stroke()}};anneau(Math.PI,P);lueur(cx,cy,r*1.35,col(60,.5));x.globalCompositeOperation='source-over';const q=x.createRadialGradient(cx-70,cy-90,10,cx,cy,r);q.addColorStop(0,col(75,1));q.addColorStop(.5,col(35,1,-12));q.addColorStop(1,'#050208');pt(cx,cy,r,q);x.globalCompositeOperation='lighter';anneau(0,Math.PI)}
+ if(type==='eclipse'||type==='pulsar'){const cx=W*.66,cy=H/2,n=type==='pulsar'?0:1;lueur(cx,cy,200,col(50,.45));for(let k=0;k<900;k++){const a=R()*P,r=58+R()**3*190;x.strokeStyle=col(65+R()*30,.14);x.lineWidth=R()*1.5;x.beginPath();x.moveTo(cx+Math.cos(a)*56,cy+Math.sin(a)*56);x.quadraticCurveTo(cx+Math.cos(a+.15)*r*.8,cy+Math.sin(a+.15)*r*.8,cx+Math.cos(a)*r,cy+Math.sin(a)*r);x.stroke()}
+  if(n){x.globalCompositeOperation='source-over';pt(cx,cy,55,'#000');x.globalCompositeOperation='lighter';lueur(cx+39,cy-39,34,'#fff','#fc60')}else{for(const a of[-.55,Math.PI-.55]){x.save();x.translate(cx,cy);x.rotate(a);for(let k=0;k<9;k++){const q=x.createLinearGradient(0,0,340,0);q.addColorStop(0,col(85,.3));q.addColorStop(1,col(50,0));x.fillStyle=q;x.beginPath();x.moveTo(0,0);x.lineTo(340,-3-k*3);x.lineTo(340,3+k*3);x.fill()}x.restore()}lueur(cx,cy,45,'#fff')}}
+ if(type==='aurore'){for(let k=0;k<420;k++){const px=R()*W,b=95+Math.sin(px/70)*38+Math.sin(px/23)*10,l=40+R()*90,q=x.createLinearGradient(0,b-l,0,b+20);q.addColorStop(0,col(55,0,90));q.addColorStop(.75,col(55,.2,R()*30-15));q.addColorStop(1,col(70,0));x.fillStyle=q;x.fillRect(px,b-l,2+R()*6,l+20)}x.globalCompositeOperation='source-over';[['#0d2233',150],['#07131f',180],['#02070d',208]].forEach(([f,y])=>{x.fillStyle=f;x.beginPath();x.moveTo(0,H);for(let px=0;px<=W;px+=18)x.lineTo(px,y-R()*34-Math.sin(px/90+y)*18);x.lineTo(W,H);x.fill()})}
+ x.globalCompositeOperation='source-over';const v=x.createLinearGradient(0,0,W,0);v.addColorStop(0,'#000a');v.addColorStop(.5,'#0000');x.fillStyle=v;x.fillRect(0,0,W,H);
+ return PEINT[i]=`url('${c.toDataURL('image/jpeg',.85)}') center/cover`}
+degrade=i=>peindre(i||0);
+ILLU.splice(0,6,'Trou noir','Galaxie','Géante annelée','Éclipse','Aurore','Pulsar');
+for(let k=0;k<6;k++){Object.defineProperty(ARTS,k,{get:()=>peindre(k+8),enumerable:true,configurable:true});STYLE[k]=['Cinzel Decorative','#fff',`0 0 4px #fff,0 0 18px hsl(${SCENES[k+8][1]},100%,60%),0 2px 2px #000`]}
+// Emblèmes : ornements autour de chaque icône
+const orne=d=>`<g stroke-width=".5">${Array.from({length:24},(_,i)=>`<path transform="rotate(${i*15} 12 12)" d="M12 ${i%2?1.6:.2}V${i%6?2.6:3.4}"/>`).join('')}<circle cx="12" cy="12" r="8.600"/><circle cx="12" cy="12" r="7.700" stroke-dasharray=".3 1"/><path d="M12 3l9 9-9 9-9-9z" opacity=".35"/></g><g transform="translate(6 6) scale(.5)" stroke-width="1.700">${d}</g>`;
+for(const k in IC)IC[k]=orne(IC[k]);
+for(const[k,d]of Object.entries(TRAIT))$('o-'+k).querySelector('svg').innerHTML=`<path d="${d}"/><path stroke-width=".5" opacity=".6" transform="translate(12 12) scale(.6) translate(-12 -12)" d="${d}"/><path stroke-width=".5" d="M1 5V1h4M19 1h4v4M23 19v4h-4M5 23H1v-4"/>`;
 if(sess){montre('<h1>Urban<br>Manhunt</h1><button class="go" id="rep">Reprendre la partie '+esc(sess.code)+'</button><button id="non">Abandonner</button>');$('rep').onclick=()=>gps().then(()=>entrer(sess),alert);$('non').onclick=sortir}else accueil();
 gps().then(()=>{if(ecran==='accueil')accueil()},()=>{});
 if(window.sansCarte)setTimeout(()=>alert('La carte ne démarre pas. Vérifie ta connexion, ferme les autres applications puis recharge la page.'),800);
